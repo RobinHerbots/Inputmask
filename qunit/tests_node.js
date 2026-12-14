@@ -15,6 +15,41 @@ const QUnit = globalThis.QUnit || require("qunit");
 
 QUnit.module("node bundles");
 
+QUnit.test("headless international prefix paste - #1174", function (assert) {
+  const Inputmask = require("../dist/inputmask").default;
+  [
+    ["11231212", "+32 1 (123)12 12"],
+    ["+32 1 (123) 12 12", "+32 1 (123)12 12"],
+    ["+3211231212", "+32 1 (123)12 12"],
+    ["003211231212", "+32 1 (123)12 12"],
+    ["0032 1 (123) 12 12", "+32 1 (123)12 12"],
+    ["+3232231212", "+32 3 (223)12 12"],
+    ["32231212", "+32 3 (223)12 12"],
+    ["00321234", "+32 0 (032)12 34"]
+  ].forEach(function ([value, expected]) {
+    const session = Inputmask({ mask: "+32 9 (999)99 99" });
+    session.paste(value);
+    assert.equal(session.getValue(), expected, value);
+  });
+});
+
+QUnit.test("international paste preserves ambiguous input", function (assert) {
+  const Inputmask = require("../dist/inputmask").default;
+  const fixed = Inputmask({ mask: "+32 9{8}" });
+  fixed.paste("003211231212");
+  assert.equal(fixed.getValue(), "+32 11231212", "fixed quantifier");
+
+  const variable = Inputmask({ mask: "+32 9{8,12}" });
+  variable.paste("003211231212");
+  assert.equal(variable.getValue(), "+32 003211231212", "variable length");
+
+  const partial = Inputmask({ mask: "+32 9 (999)99 99" });
+  partial.input("12345678");
+  partial.setSelection(6, 9);
+  partial.paste("999");
+  assert.equal(partial.getValue(), "+32 1 (999)45 67", "partial selection");
+});
+
 QUnit.test(
   "CJS (UMD) bundle loads and formats without a DOM",
   function (assert) {

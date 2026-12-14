@@ -2,6 +2,44 @@ export default function (qunit, Inputmask) {
   const $ = Inputmask.dependencyLib;
 
   qunit.module("Paste value");
+  qunit.test("international static prefix paste - #1174", function (assert) {
+    const cases = [
+      ["11231212", "+32 1 (123)12 12"],
+      ["+32 1 (123) 12 12", "+32 1 (123)12 12"],
+      ["+3211231212", "+32 1 (123)12 12"],
+      ["003211231212", "+32 1 (123)12 12"],
+      ["0032 1 (123) 12 12", "+32 1 (123)12 12"],
+      ["+3232231212", "+32 3 (223)12 12"],
+      ["32231212", "+32 3 (223)12 12"],
+      ["00321234", "+32 0 (032)12 34"],
+      ["003312341234", "+32 0 (033)12 34"]
+    ];
+
+    cases.forEach(function ([value, expected]) {
+      const input = document.createElement("input");
+      document.getElementById("qunit-fixture").appendChild(input);
+      Inputmask("+32 9 (999)99 99").mask(input);
+      input.focus();
+      $(input).paste(value);
+      assert.equal(input.value, expected, value);
+      input.remove();
+    });
+  });
+  qunit.test("international paste keeps the onBeforePaste value", function (assert) {
+    const input = document.createElement("input");
+    let received;
+    document.getElementById("qunit-fixture").appendChild(input);
+    Inputmask("+32 9 (999)99 99", {
+      onBeforePaste: function (value) {
+        received = value;
+        return value;
+      }
+    }).mask(input);
+    input.focus();
+    $(input).paste("003211231212");
+    assert.equal(received, "003211231212", "callback receives original value");
+    assert.equal(input.value, "+32 1 (123)12 12");
+  });
   qunit.test(
     'inputmask("+7 (999) 999-99-99") ~ paste "+79114041112"',
     function (assert) {

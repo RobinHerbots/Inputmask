@@ -1344,6 +1344,11 @@ $(selector).inputmask({
 
 You can also disable pasting a value by returning false in the onBeforePaste call.
 
+For fixed-length numeric masks with a static international prefix such as
+`+32 9 (999)99 99`, a complete pasted number starting with `0032` is also
+recognized as starting with `+32`. Shorter local numbers, variable-length
+masks, and numbers with a different country code are left unchanged.
+
 Default: Calls the onBeforeMask
 
 ### onBeforeWrite

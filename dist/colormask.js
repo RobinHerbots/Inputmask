@@ -2784,6 +2784,38 @@
     return event && event.type === "_checkval" ? onBeforeWriteResult : result;
   }
 
+  function normalizePaste(value) {
+    const inputmask = this;
+    if (inputmask.isRTL || inputmask.opts.regex || typeof value !== "string" || !/^00[0-9\s().-]+$/.test(value)) {
+      return value;
+    }
+    function isFixed(token) {
+      return !token.isOptional && (!token.isQuantifier || typeof token.quantifier.max === "number" && token.quantifier.min === token.quantifier.max) && !token.isAlternator && !token.alternatorGroup && !token.defOptionality && (!token.matches || token.matches.every(isFixed));
+    }
+    if (!inputmask.maskset.maskToken.every(isFixed)) return value;
+    const template = getBufferTemplate.call(inputmask);
+    if (template[0] !== "+" || !getTest.call(inputmask, 0).match.static) {
+      return value;
+    }
+    let pos = 1,
+      prefix = "",
+      digits = 0;
+    while (pos < template.length && getTest.call(inputmask, pos).match.static && /^[0-9]$/.test(template[pos])) {
+      prefix += template[pos++];
+    }
+    if (!prefix || !value.startsWith("00" + prefix)) return value;
+    for (; pos < template.length; pos++) {
+      const match = getTest.call(inputmask, pos).match;
+      if (!match.static) {
+        if (match.nativeDef !== "9") return value;
+        digits++;
+      } else if (/^[0-9]$/.test(template[pos])) {
+        return value;
+      }
+    }
+    const rest = value.slice(2 + prefix.length).replace(/[\s().-]/g, "");
+    return digits > 0 && rest.length === digits ? "+" + value.slice(2) : value;
+  }
   function applyInputValue(input, value, initialEvent, strict) {
     const inputmask = input && input.inputmask || (input && input.maskset ? input : this),
       opts = inputmask.opts;
@@ -3989,15 +4021,20 @@
       if (text === undefined || text === null) return this;
       const currentVal = this._valueGet(true),
         caretPos = caret.call(this, undefined, undefined, undefined, true),
-        valueBefore = currentVal.substr(0, caretPos.begin),
+        template = getBufferTemplate.call(this),
+        displayTemplate = (this.isRTL ? template.slice().reverse() : template).join("");
+      let valueBefore = currentVal.substr(0, caretPos.begin),
         valueAfter = currentVal.substr(caretPos.end);
+      if (valueBefore === displayTemplate.slice(0, caretPos.begin)) valueBefore = "";
+      if (valueAfter === displayTemplate.slice(caretPos.end)) valueAfter = "";
       let pasteVal = valueBefore + text + valueAfter;
       if (typeof this.opts.onBeforePaste === "function") {
         pasteVal = this.opts.onBeforePaste.call(this, pasteVal, this.opts);
         if (pasteVal === false) return this;
         if (!pasteVal) pasteVal = currentVal;
       }
-      checkVal.call(this, undefined, true, false, pasteVal.toString().split(""));
+      pasteVal = normalizePaste.call(this, pasteVal.toString());
+      checkVal.call(this, undefined, true, false, pasteVal.split(""));
       return this;
     },
     setSelection: function (begin, end) {
@@ -5011,7 +5048,8 @@
   function setAMPM(value) {
     const hours = this.getHours();
     if (value.toLowerCase().includes("p")) {
-      this.setHours(hours + 12);
+      // 12 PM is already noon; adding 12 would roll the date to the next day at 00:xx
+      if (hours < 12) this.setHours(hours + 12);
     } else if (value.toLowerCase().includes("a") && hours >= 12) {
       this.setHours(hours - 12);
     }
@@ -6447,7 +6485,7 @@
           pasteValue = inputValue;
         }
       }
-      inputmask.pasteValue = pasteValue;
+      inputmask.pasteValue = normalizePaste.call(inputmask, pasteValue);
     },
     inputFallBackEvent: function (e) {
       // fallback when keypress is not triggered
