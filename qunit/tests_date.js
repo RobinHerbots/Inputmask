@@ -3164,4 +3164,15 @@ export default function (qunit, Inputmask) {
       );
     }
   );
+  qunit.test("12 PM converts to 12:xx, not the next day's 00:xx", function (assert) {
+    const opts = {
+      alias: "datetime",
+      inputFormat: "hh:mm TT",
+      outputFormat: "HH:mm"
+    };
+    assert.equal(Inputmask.unmask("12:00 PM", opts), "12:00", "12:00 PM");
+    assert.equal(Inputmask.unmask("12:30 PM", opts), "12:30", "12:30 PM");
+    assert.equal(Inputmask.unmask("12:30 AM", opts), "00:30", "12:30 AM");
+    assert.equal(Inputmask.unmask("01:00 PM", opts), "13:00", "01:00 PM");
+  });
 }
