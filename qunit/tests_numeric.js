@@ -5614,4 +5614,167 @@ export default function (qunit, Inputmask) {
       }, 0);
     }
   );
+
+  qunit.module("Numeric.Extensions - enforceNegative");
+  qunit.test("enforceNegative - type 50 becomes -50", function (assert) {
+    const done = assert.async(),
+      $fixture = $("#qunit-fixture");
+    $fixture.append('<input type="text" id="testmask" />');
+    const testmask = document.getElementById("testmask");
+    Inputmask("numeric", { enforceNegative: true }).mask(testmask);
+
+    testmask.focus();
+    $("#testmask").trigger("click");
+    setTimeout(function () {
+      $("#testmask").Type("50");
+      assert.equal(testmask.value, "-50", "Result " + testmask.value);
+      done();
+    }, 0);
+  });
+
+  qunit.test("enforceNegative - setValue and initial value", function (assert) {
+    const $fixture = $("#qunit-fixture");
+    $fixture.append('<input type="text" id="testmask" value="50" />');
+    const testmask = document.getElementById("testmask");
+    Inputmask("numeric", { enforceNegative: true }).mask(testmask);
+    assert.equal(testmask.value, "-50", "initial value");
+
+    testmask.inputmask.setValue("12.34");
+    assert.equal(testmask.value, "-12.34", "setValue decimal");
+  });
+
+  qunit.test(
+    "enforceNegative - keeps existing negative and blocks toggle off",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("numeric", { enforceNegative: true }).mask(testmask);
+
+      testmask.focus();
+      $("#testmask").Type("-50");
+      assert.equal(testmask.value, "-50", "typed negative");
+      $("#testmask").SendKey("-");
+      assert.equal(testmask.value, "-50", "toggle blocked");
+    }
+  );
+
+  qunit.test(
+    "enforceNegative - zero stays zero and empty stays empty",
+    function (assert) {
+      const done = assert.async(),
+        $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("numeric", { enforceNegative: true }).mask(testmask);
+
+      testmask.focus();
+      $("#testmask").Type("0");
+      $(testmask).trigger("blur");
+      setTimeout(function () {
+        assert.equal(testmask.value, "0", "zero");
+        testmask.inputmask.setValue("");
+        assert.equal(testmask.value, "", "empty");
+        done();
+      }, 0);
+    }
+  );
+
+  qunit.test(
+    "enforceNegative - overrides allowMinus false for numeric entry",
+    function (assert) {
+      const done = assert.async(),
+        $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("numeric", {
+        enforceNegative: true,
+        allowMinus: false
+      }).mask(testmask);
+
+      testmask.focus();
+      $("#testmask").trigger("click");
+      setTimeout(function () {
+        $("#testmask").Type("50");
+        assert.equal(testmask.value, "-50", "Result " + testmask.value);
+        done();
+      }, 0);
+    }
+  );
+
+  qunit.test(
+    "enforceNegative - decimal auto-formats negative value (#2173)",
+    function (assert) {
+      const done = assert.async(),
+        $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("decimal", {
+        enforceNegative: true,
+        digits: 2,
+        enforceDigitsOnBlur: true,
+        rightAlign: false
+      }).mask(testmask);
+
+      testmask.focus();
+      $("#testmask").Type("12");
+      $(testmask).trigger("blur");
+      setTimeout(function () {
+        assert.equal(testmask.value, "-12.00", "Result " + testmask.value);
+        done();
+      }, 0);
+    }
+  );
+
+  qunit.test(
+    "enforceNegative - typed negative decimal stays negative (#2173)",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("decimal", {
+        enforceNegative: true,
+        digits: 2,
+        allowMinus: true
+      }).mask(testmask);
+
+      testmask.focus();
+      $("#testmask").Type("-12.34");
+      assert.equal(testmask.value, "-12.34", "Result " + testmask.value);
+    }
+  );
+
+  qunit.test(
+    "enforceNegative - ignores positive min/max (#2173)",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("numeric", {
+        enforceNegative: true,
+        min: 10,
+        max: 30
+      }).mask(testmask);
+
+      testmask.focus();
+      $("#testmask").Type("50");
+      assert.equal(testmask.value, "-50", "Result " + testmask.value);
+    }
+  );
+
+  qunit.test(
+    "enforceNegative - keeps negative min/max (#2173)",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("numeric", {
+        enforceNegative: true,
+        max: -10
+      }).mask(testmask);
+
+      testmask.inputmask.setValue("-5");
+      assert.equal(testmask.value, "-10", "Result " + testmask.value);
+    }
+  );
 }

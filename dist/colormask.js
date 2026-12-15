@@ -5011,7 +5011,8 @@
   function setAMPM(value) {
     const hours = this.getHours();
     if (value.toLowerCase().includes("p")) {
-      this.setHours(hours + 12);
+      // 12 PM is already noon; adding 12 would roll the date to the next day at 00:xx
+      if (hours < 12) this.setHours(hours + 12);
     } else if (value.toLowerCase().includes("a") && hours >= 12) {
       this.setHours(hours - 12);
     }
@@ -5327,6 +5328,10 @@
         opts.max = isFinite(opts.max) ? parseFloat(opts.max) : NaN;
         if (isNaN(opts.max)) opts.max = Number.MAX_VALUE;
       }
+      if (opts.enforceNegative) {
+        if (opts.min !== null && opts.min > 0) opts.min = null;
+        if (opts.max !== null && opts.max > 0) opts.max = null;
+      }
       opts.parseMinMaxOptions = "done";
     }
   }
@@ -5485,6 +5490,7 @@
         // "("
         back: "" // ")"
       },
+      enforceNegative: false,
       prefix: "",
       suffix: "",
       min: null,
@@ -5522,12 +5528,12 @@
         },
         "+": {
           validator: function (chrs, maskset, pos, strict, opts) {
-            return opts.allowMinus && (chrs === "-" || chrs === opts.negationSymbol.front);
+            return (opts.allowMinus || opts.enforceNegative) && (chrs === "-" || chrs === opts.negationSymbol.front);
           }
         },
         "-": {
           validator: function (chrs, maskset, pos, strict, opts) {
-            return opts.allowMinus && (chrs === "-" || chrs === opts.negationSymbol.back);
+            return (opts.allowMinus || opts.enforceNegative) && (chrs === "-" || chrs === opts.negationSymbol.back);
           }
         }
       },
@@ -5538,7 +5544,7 @@
           initPos = pos;
         pos = handleRadixDance(pos, c, radixPos, maskset, opts);
         if (c === "-" || c === opts.negationSymbol.front) {
-          if (opts.allowMinus !== true) return false;
+          if (opts.allowMinus !== true && opts.enforceNegative !== true) return false;
           let isNegative = false;
           const front = findValid("+", maskset),
             back = findValid("-", maskset);
@@ -5567,7 +5573,7 @@
               };
             }
           }
-          return isNegative !== false ? {
+          return isNegative !== false ? opts.enforceNegative ? false : {
             remove: isNegative,
             caret: initPos - opts.negationSymbol.back.length
           } : {
@@ -5730,8 +5736,8 @@
         if ((typeof initialValue === "number" || opts.inputType === "number") && radixPoint !== "") {
           initialValue = initialValue.toString().replace(".", radixPoint);
         }
-        const isNegative = initialValue.charAt(0) === "-" || initialValue.charAt(0) === opts.negationSymbol.front,
-          valueParts = initialValue.split(radixPoint),
+        let isNegative = initialValue.charAt(0) === "-" || initialValue.charAt(0) === opts.negationSymbol.front;
+        const valueParts = initialValue.split(radixPoint),
           integerPart = valueParts[0].replace(/[^\-0-9]/g, ""),
           decimalPart = valueParts.length > 1 ? valueParts[1].replace(/[^0-9]/g, "") : "",
           forceDigits = valueParts.length > 1,
@@ -5740,6 +5746,9 @@
           // integer precision (#2715)
           isHuge = integerPart.replace("-", "").length > 15;
         initialValue = integerPart + (decimalPart !== "" ? radixPoint + decimalPart : decimalPart);
+        if (opts.enforceNegative && !isNegative && /[1-9]/.test(integerPart + decimalPart)) {
+          isNegative = true;
+        }
         let digits = 0;
         if (radixPoint !== "") {
           digits = !opts.digitsOptional ? opts.digits : opts.digits < decimalPart.length ? opts.digits : decimalPart.length;
@@ -5850,7 +5859,8 @@
             case "checkval":
             case "input":
               if ((opts.min !== null || opts.max !== null) && this.maskset.validPositions.length > 0) {
-                const unmasked = unmaskAsNumber(buffer.slice().reverse().join(""), opts);
+                const currentBuffer = result && result.buffer || buffer;
+                const unmasked = unmaskAsNumber(currentBuffer.slice().reverse().join(""), opts);
                 // unmaskAsNumber is NaN when the buffer holds no number, so a
                 // blank/whitespace value is not mistaken for a real 0 and clamped
                 if (!isNaN(unmasked) && opts.min !== null && unmasked < opts.min) {
@@ -5994,6 +6004,20 @@
               buffer: boundaryBuffer(opts.max, opts)
             };
           }
+        }
+        if (opts.enforceNegative && this.maskset.validPositions.length > 0 && !isNegated(this.maskset) && !(result && result.buffer && result.buffer.length === 0) && this.maskset.validPositions.some(vp => vp && vp.match.static !== true && /[1-9]/.test(vp.input))) {
+          const currentBuffer = result && result.buffer || buffer;
+          if (opts.negationSymbol.front !== "" && currentBuffer[currentBuffer.length - 1] !== opts.negationSymbol.front) {
+            currentBuffer.push(opts.negationSymbol.front);
+          }
+          if (opts.negationSymbol.back !== "" && currentBuffer[0] !== opts.negationSymbol.back) {
+            currentBuffer.unshift(opts.negationSymbol.back);
+          }
+          result = {
+            ...(result || {}),
+            refreshFromBuffer: true,
+            buffer: currentBuffer
+          };
         }
         return result;
       },

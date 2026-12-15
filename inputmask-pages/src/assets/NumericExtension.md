@@ -83,6 +83,14 @@ Default: ""
 Allow to enter -.  
 Default: true
 
+### enforceNegative
+
+Force entered values to be negative. When `true`, a non-zero value becomes negative (`50` becomes `-50`), an existing negative value stays negative, and typing `-` does not toggle it back to positive. `0` remains `0`.
+
+When `enforceNegative` is enabled, positive `min`/`max` values are ignored.
+
+Default: false
+
 ### negationSymbol
 
 Define your negationSymbol.  
