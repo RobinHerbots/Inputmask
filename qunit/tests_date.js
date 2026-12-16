@@ -3164,6 +3164,23 @@ export default function (qunit, Inputmask) {
       );
     }
   );
+  qunit.test("converts 24-hour input to 12-hour output", function (assert) {
+    const opts = {
+      alias: "datetime",
+      inputFormat: "HH:mm",
+      outputFormat: "hh:mm TT"
+    };
+    assert.equal(Inputmask.unmask("00:30", opts), "12:30 AM", "midnight");
+    assert.equal(Inputmask.unmask("09:25", opts), "09:25 AM", "morning");
+    assert.equal(Inputmask.unmask("12:30", opts), "12:30 PM", "noon");
+    assert.equal(Inputmask.unmask("23:59", opts), "11:59 PM", "evening");
+    assert.equal(
+      Inputmask.unmask("09:25", { ...opts, outputFormat: "h:mm TT" }),
+      "9:25 AM",
+      "unpadded hours"
+    );
+  });
+
   qunit.test("12 PM converts to 12:xx, not the next day's 00:xx", function (assert) {
     const opts = {
       alias: "datetime",
