@@ -11,7 +11,7 @@ import Inputmask from "inputmask";
 import { datetime } from "inputmask/extensions/date";
 
 Inputmask(datetime({ inputFormat: "dd/MM/yyyy" })).mask(selector);
-Inputmask(datetime({ inputFormat: "dd.MM.yyyy HH:MM:ss" })).mask(selector);
+Inputmask(datetime({ inputFormat: "dd.MM.yyyy HH:mm:ss" })).mask(selector);
 ```
 
 The classic string alias (`Inputmask("datetime")`, ...) requires the global registration build instead.
@@ -30,7 +30,7 @@ ex:
 
 - dd/MM/yyyy  
 - MM/dd/yyyy  
-- dd.MM.yyyy HH:MM:ss  
+- dd.MM.yyyy HH:mm:ss  
 
 ### Supported symbols
 
@@ -42,7 +42,7 @@ Day of the month as digits; leading zero for single-digit days.
 Day of the week as a three-letter abbreviation.
 - dddd  
 Day of the week as its full name.
-- m  
+- M  
 Month as digits; no leading zero for single-digit months.
 - MM  
 Month as digits; leading zero for single-digit months.

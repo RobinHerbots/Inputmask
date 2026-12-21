@@ -2048,17 +2048,25 @@ export default function (qunit, Inputmask) {
   );
 
   qunit.test(
-    "hh:MM TT - single-digit hour with 12h marker gets a leading zero - #2061",
+    "hh:mm TT - single-digit hour with 12h marker gets a leading zero - #2061",
     function (assert) {
       const $fixture = $("#qunit-fixture");
       $fixture.append('<input type="text" id="testmask" />');
       const testmask = document.getElementById("testmask");
-      Inputmask("datetime", { inputFormat: "hh:MM TT" }).mask(testmask);
+      Inputmask("datetime", {
+        inputFormat: "hh:mm TT",
+        outputFormat: "HH:mm"
+      }).mask(testmask);
 
       testmask.focus();
-      $("#testmask").Type("9:5pm");
+      $("#testmask").Type("9:05pm");
 
       assert.equal(testmask.value, "09:05 PM", "Result " + testmask.value);
+      assert.equal(
+        testmask.inputmask.unmaskedvalue(),
+        "21:05",
+        "Unmasked " + testmask.inputmask.unmaskedvalue()
+      );
     }
   );
 
