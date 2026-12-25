@@ -1816,6 +1816,27 @@
     } : bl;
   }
 
+  // where typing continues in a field that gets the focus ~ behind its value or, in
+  // an empty numeric, before the fixed digits or the suffix
+  function determineInitialCaretPosition() {
+    const inputmask = this,
+      {
+        opts
+      } = inputmask,
+      lvp = getLastValidPosition.call(inputmask);
+    if (lvp !== -1 || opts.__financeInput !== false || opts.placeholder === "" // the buffer holds more positions than the input shows
+    ) {
+      return seekNext.call(inputmask, lvp);
+    }
+    const digits = `${opts.digits}`,
+      showsRadix = digits.includes(",") || digits !== "0" && opts.digitsOptional === false,
+      // the buffer is reversed ~ jitMasking can hide the radix point
+      radixPos = getBuffer.call(inputmask).indexOf(opts.radixPoint, opts.suffix.length);
+    if (radixPos === -1) return opts.suffix.length;
+    // without a radix point it is one in the prefix, which validation takes for it
+    return seekNext.call(inputmask, showsRadix ? radixPos : lvp);
+  }
+
   // tobe put on prototype?
   function determineNewCaretPosition(selectedCaret, tabbed, positionCaretOnClick) {
     const inputmask = this,
@@ -3829,6 +3850,7 @@
     this.maxLength;
     this.mouseEnter = false;
     this.clicked = 0;
+    this.pendingFocus = undefined; // handles the focus event, until its timeout has done so
     this.originalPlaceholder = undefined; // needed for FF
     this.isComposing = false; // keydowncode == 229  compositionevent fallback
     this.lastInputEvent = null; // track last input event to prevent duplicates #2855
@@ -5906,7 +5928,7 @@
                   }
                 }
               }
-              if (e && e.type === "blur" && (opts.enforceDigitsOnBlur || opts.digitsOptional === false && opts.jitMasking === false)) {
+              if (e && e.type === "blur" && buffer.length > 0 && (opts.enforceDigitsOnBlur || opts.digitsOptional === false && opts.jitMasking === false)) {
                 result = checkAlignment(buffer, result, opts);
               }
               break;
@@ -6181,6 +6203,15 @@
     });
   }
 
+  function settleFocus(input) {
+    const inputmask = input.inputmask,
+      // another one or none if masked again or removed
+      handleFocus = inputmask?.pendingFocus;
+    if (handleFocus) {
+      inputmask.pendingFocus = undefined;
+      handleFocus();
+    }
+  }
   const EventRuler = {
     on: function (input, eventName, eventHandler) {
       const $ = input.inputmask.dependencyLib;
@@ -6193,7 +6224,12 @@
         const that = this,
           inputmask = that.inputmask,
           opts = inputmask ? inputmask.opts : undefined;
-        let args;
+        let args, handleEvent;
+        if (e.type === "blur" && inputmask && input.getRootNode().activeElement !== input // focused again by another blur handler
+        ) {
+          // the focus was too short to show anything
+          inputmask.pendingFocus = undefined;
+        }
         if (inputmask === undefined && this.nodeName !== "FORM") {
           // happens when cloning an object with jquery.clone
           const imOpts = $.data(that, "_inputmask_opts");
@@ -6238,6 +6274,8 @@
               // }
               break;
             case "keydown":
+              // a key that beats the timeout needs the mask and the caret in place
+              if (e.key) settleFocus(input);
               // Prevent duplicate input processing between keyEvent and inputFallBackEvent #2855
               // This fixes Chinese IME duplication issue on Safari where both events fire for the same input
               if (inputmask.lastInputEvent && Date.now() - inputmask.lastInputEvent.time < 10 && inputmask.lastInputEvent.data === e.key) {
@@ -6257,14 +6295,20 @@
                 return false;
               }
               args = arguments;
-              setTimeout(function () {
-                // needed for Chrome ~ initial selection clears after the clickevent
+              handleEvent = function () {
                 if (!input.inputmask) {
                   // `inputmask.remove()` was called before this callback
                   return;
                 }
                 eventHandler.apply(that, args);
-              }, 0);
+              };
+              // timeout needed for Chrome ~ initial selection clears after the clickevent
+              if (e.type === "focus") {
+                inputmask.pendingFocus = handleEvent;
+                setTimeout(settleFocus, 0, input);
+              } else {
+                setTimeout(handleEvent, 0);
+              }
               return;
             /* false */ // #2423
           }
@@ -6657,15 +6701,17 @@
       const inputmask = this.inputmask,
         opts = inputmask.opts,
         input = this,
-        nptValue = inputmask && inputmask._valueGet();
-      if (opts.showMaskOnFocus) {
-        if (nptValue !== getBuffer.call(inputmask).join("")) {
-          writeBuffer(input, getBuffer.call(inputmask), seekNext.call(inputmask, getLastValidPosition.call(inputmask)));
-        } /* else if (mouseEnter === false) { //only executed on focus without mouseenter
-          caret(input, seekNext(getLastValidPosition()));
-          } */
+        nptValue = inputmask && inputmask._valueGet(),
+        buffer = getBuffer.call(inputmask),
+        isEmpty = getLastValidPosition.call(inputmask) === -1;
+      if (opts.showMaskOnFocus && nptValue !== buffer.join("")) {
+        const keepSelected = opts.positionCaretOnTab === false && !isEmpty && input.selectionStart === 0 && input.selectionEnd === nptValue.length;
+        writeBuffer(input, buffer, determineInitialCaretPosition.call(inputmask));
+        if (keepSelected) {
+          caret.call(inputmask, input, 0, buffer.length, true);
+        }
       }
-      if (opts.positionCaretOnTab === true && inputmask.mouseEnter === false && (!isComplete.call(inputmask, getBuffer.call(inputmask)) || getLastValidPosition.call(inputmask) === -1)) {
+      if (opts.positionCaretOnTab === true && inputmask.mouseEnter === false && (isEmpty || !isComplete.call(inputmask, buffer))) {
         EventHandlers.clickEvent.apply(input, [e, true]);
       }
       inputmask.undoValue = inputmask && inputmask._valueGet(true);
@@ -7027,7 +7073,7 @@
         }
         if (activeElement === el) {
           // position the caret when in focus
-          caret.call(inputmask, el, seekNext.call(inputmask, getLastValidPosition.call(inputmask)));
+          caret.call(inputmask, el, determineInitialCaretPosition.call(inputmask));
         } else {
           caret.call(inputmask, el, 0);
         }
