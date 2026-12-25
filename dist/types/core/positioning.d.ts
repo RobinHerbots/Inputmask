@@ -2,6 +2,7 @@ export function caret(input: any, begin: any, end: any, notranslate: any, isDele
     begin: any;
     end: any;
 };
+export function determineInitialCaretPosition(): any;
 export function determineLastRequiredPosition(returnDefinition: any): any;
 export function determineNewCaretPosition(selectedCaret: any, tabbed: any, positionCaretOnClick: any): any;
 export function getBuffer(noCache: any): any;
