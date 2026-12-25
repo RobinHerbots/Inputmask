@@ -576,11 +576,7 @@ export default function (qunit, Inputmask) {
       }).mask(testmask);
       testmask.focus();
       $("#testmask").Type("1");
-      assert.equal(
-        testmask.inputmask._valueGet(),
-        "",
-        "Result " + testmask.inputmask._valueGet()
-      );
+      assert.equal(testmask.value, "", "Result " + testmask.value);
     }
   );
 

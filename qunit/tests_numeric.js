@@ -1812,16 +1812,20 @@ export default function (qunit, Inputmask) {
     }
   );
   qunit.test("currency - goto last decimal place type 2", function (assert) {
-    const $fixture = $("#qunit-fixture");
+    const done = assert.async(),
+      $fixture = $("#qunit-fixture");
     $fixture.append('<input type="text" id="testmask" />');
     const testmask = document.getElementById("testmask");
     Inputmask("currency", {
       prefix: "$ "
     }).mask(testmask);
     testmask.focus();
-    $.caret(testmask, 5);
-    $("#testmask").Type("2");
-    assert.equal($(testmask).val(), "$ 0.02", "Result " + $(testmask).val());
+    setTimeout(function () {
+      $.caret(testmask, 5);
+      $("#testmask").Type("2");
+      assert.equal($(testmask).val(), "$ 0.02", "Result " + $(testmask).val());
+      done();
+    }, 0);
   });
 
   qunit.test("decimal minvalue 0,3 - enter 0,2 - Aifz", function (assert) {
@@ -2152,8 +2156,9 @@ export default function (qunit, Inputmask) {
 
       // the engine removes the digit for Backspace but not for a Delete in
       // the integer part, so the Delete case is the one that needs the
-      // repad - without it "12.34" cannot lose its leading digit
-      $(testmask).Type("12.34");
+      // repad - without it "2.34" cannot lose its leading digit
+      $(testmask).Type("2.34");
+      assert.equal(testmask.value, "2.34", "Result " + testmask.value);
       $.caret(testmask, 0);
       $("#testmask").SendKey(keys.Delete);
       assert.equal(testmask.value, "0.34", "Result " + testmask.value);
@@ -2170,7 +2175,15 @@ export default function (qunit, Inputmask) {
         autoUnmask: true
       }).mask(testmask2);
       $(testmask2).Type("12.34");
-      $.caret(testmask2, 2);
+      assert.equal(testmask2.value, "12.34", "Result " + testmask2.value);
+      $.caret(testmask2, 1);
+      $("#testmask2").SendKey(keys.Backspace);
+      assert.equal(testmask2.value, "2.34", "Result " + testmask2.value);
+      assert.deepEqual(
+        $.caret(testmask2),
+        { begin: 1, end: 1 },
+        "caret stays next to the radix point"
+      );
       $("#testmask2").SendKey(keys.Backspace);
       assert.equal(testmask2.value, "0.34", "Result " + testmask2.value);
       assert.deepEqual(

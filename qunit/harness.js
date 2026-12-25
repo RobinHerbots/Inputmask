@@ -14,6 +14,7 @@ import testsDate from "./tests_date";
 import testsDisplaychar from "./tests_displaychar";
 import testsDynamic from "./tests_dynamic";
 import testsEscape from "./tests_escape";
+import testsFocus from "./tests_focus";
 import testsFormatvalidate from "./tests_formatvalidate";
 import testsInitialvalue from "./tests_initialvalue";
 import testsInputeventonly from "./tests_inputeventonly";
@@ -68,6 +69,7 @@ export default function registerTests(
     testsDisplaychar(qunit, Inputmask);
     testsDynamic(qunit, Inputmask);
     testsEscape(qunit, Inputmask);
+    testsFocus(qunit, Inputmask);
     testsFormatvalidate(qunit, Inputmask);
     testsInitialvalue(qunit, Inputmask);
     testsInputeventonly(qunit, Inputmask);
