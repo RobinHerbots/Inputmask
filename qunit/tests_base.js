@@ -703,6 +703,59 @@ export default function (qunit, Inputmask) {
     }
   );
 
+  qunit.module("Selection on focus - positionCaretOnTab: false");
+
+  qunit.test.each(
+    "Tab keeps the whole value selected when focus rewrites it",
+    {
+      optional: { mask: "99[99]", greedy: true, value: "12", focused: "12__" },
+      datetime: {
+        alias: "datetime",
+        inputFormat: "dd/MM/yyyy HH:mm",
+        displayFormat: "dd/MM/yyyy",
+        value: "01/02/2025 13:45"
+      }
+    },
+    function (assert, { value, focused = value, ...options }) {
+      const done = assert.async();
+      $("#qunit-fixture").append(`<input type="text" value="${value}">`);
+      const input = document.querySelector("#qunit-fixture input");
+      input.focus();
+      Inputmask({ ...options, positionCaretOnTab: false }).mask(input);
+      input.blur(); // trims the optional tail or applies displayFormat
+
+      input.focus();
+      input.select(); // simulate Tab
+      setTimeout(function () {
+        assert.equal(input.inputmask._valueGet(), focused);
+        assert.deepEqual($.caret(input), { begin: 0, end: focused.length });
+        done();
+      }, 0);
+    }
+  );
+
+  qunit.test(
+    "typing resumes after digits hidden by clearIncomplete on submit",
+    function (assert) {
+      const done = assert.async();
+      $("#qunit-fixture").append('<form><input type="text"></form>');
+      const input = document.querySelector("#qunit-fixture input");
+      Inputmask("99-99", {
+        clearIncomplete: true,
+        positionCaretOnTab: false
+      }).mask(input);
+      input.value = "12";
+      input.form.dispatchEvent(new Event("submit"));
+
+      input.focus();
+      setTimeout(function () {
+        $(input).Type("34");
+        assert.equal(input.value, "12-34");
+        done();
+      }, 0);
+    }
+  );
+
   qunit.module("IME composition during typing - #2551");
 
   qunit.test(
