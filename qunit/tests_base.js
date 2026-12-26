@@ -862,4 +862,105 @@ export default function (qunit, Inputmask) {
       );
     }
   );
+
+  qunit.module("undoOnEscape");
+
+  function focusedInput(options, value) {
+    $("#qunit-fixture").append('<input type="text" id="testmask" />');
+    const input = document.getElementById("testmask");
+    if (options) Inputmask(options).mask(input);
+    if (value !== undefined) input.value = value;
+    input.focus();
+    return input;
+  }
+
+  // Inputmask defers focus and click handlers.
+  function nextTick() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  qunit.test.each(
+    "Escape restores the value before focus",
+    {
+      partial: { mask: "99-99", value: "12" },
+      empty: { mask: "99-99", value: "" },
+      "hidden mask": { mask: "99-99", showMaskOnFocus: false, value: "" },
+      "optional digits": {
+        mask: "99[99]",
+        greedy: true,
+        showMaskOnFocus: false,
+        value: "12"
+      },
+      displayChar: {
+        mask: "####",
+        definitions: { "#": { validator: "[0-9]", displayChar: "*" } },
+        value: "1234"
+      },
+      "USD suffix": { alias: "currency", suffix: " USD", value: "1234.56" },
+      negative: { alias: "numeric", value: "-12.34" },
+      "empty currency": { alias: "currency", value: "" },
+      datetime: {
+        alias: "datetime",
+        inputFormat: "dd/MM/yyyy",
+        displayFormat: "yyyy-MM-dd",
+        value: "01/02/2025"
+      }
+    },
+    async function (assert, { value, ...options }) {
+      const input = focusedInput(options, value);
+      await nextTick();
+      const shown = input.inputmask._valueGet(true),
+        unmasked = input.inputmask.unmaskedvalue();
+      $(input).SendKey(keys.Backspace);
+      $(input).Type("31");
+      assert.notEqual(input.inputmask.unmaskedvalue(), unmasked);
+
+      $(input).SendKey(keys.Escape);
+      assert.equal(input.inputmask._valueGet(true), shown);
+      assert.equal(input.inputmask.unmaskedvalue(), unmasked);
+    }
+  );
+
+  qunit.test("Escape keeps a value set during focus", async function (assert) {
+    const input = focusedInput("99-99");
+    await nextTick();
+    input.value = "12-34";
+    $(input).SendKey(keys.Backspace);
+    $(input).SendKey(keys.Escape);
+    assert.equal(input.value, "12-34");
+  });
+
+  qunit.test("Escape fires events only on undo", async function (assert) {
+    const input = focusedInput("99-99", "12"),
+      events = [];
+    await nextTick();
+    $(input).Type("3");
+    $(input).SendKey(keys.Backspace);
+    $(input).on("input change", (e) => events.push(`${e.type} ${input.value}`));
+    $(input).SendKey(keys.Escape);
+    assert.deepEqual(events, []);
+
+    $(input).Type("3");
+    events.length = 0;
+    $(input).SendKey(keys.Escape);
+    assert.deepEqual(events, ["input 12-__", "change 12-__"]);
+  });
+
+  qunit.test("Escape after masking a focused field", function (assert) {
+    const input = focusedInput();
+    Inputmask("99-99").mask(input);
+    $(input).SendKey(keys.Escape);
+    assert.equal(input.inputmask._valueGet(true), "__-__");
+  });
+
+  qunit.test("typing after Escape in empty currency", async function (assert) {
+    const input = focusedInput("currency");
+    $(input).trigger("click");
+    await nextTick();
+    $(input).Type("1");
+    $(input).SendKey(keys.Escape);
+    await nextTick();
+    $(input).Type("5");
+    assert.equal(input.value, "5.00");
+  });
 }
