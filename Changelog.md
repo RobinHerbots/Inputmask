@@ -64,6 +64,8 @@
 - cutting a selection was handled twice, once by the mask and once by the native cut, which could leave the field in an inconsistent state; the native cut is now cancelled and the selected value is written to the clipboard from the cut handler, also on a non-secure page where the Clipboard API is unavailable #1314
 - typing `32` behind `5.` in a numeric field with `digits: "0,3"` and a `groupSeparator` gave `0.532`
 - a dot in the prefix of a numeric field, e.g. `Rs. `, was taken for the radix point: `5.23` gave `Rs. 0.23`
+- typing in an empty numeric field could start in the decimals or in the suffix, depending on how it got the focus: `25` gave `0.25` or `5 m2`. Setting the value `25` could also give `5 m2`
+- an untouched numeric field with fixed decimals kept `0.00` after blur
 
 ### Tests
 

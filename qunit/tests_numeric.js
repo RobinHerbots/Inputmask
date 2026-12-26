@@ -53,14 +53,17 @@ export default function (qunit, Inputmask) {
     }, 0);
   });
 
-  function testAfterFocus(name, options, run) {
+  function testAfterFocus(name, options, run, focus = {}) {
     qunit.test(name, function (assert) {
-      const done = assert.async();
+      const done = assert.async(),
+        im = Inputmask(options);
       $("#qunit-fixture").append('<input type="text" id="testmask" />');
       const input = document.getElementById("testmask");
 
-      Inputmask(options).mask(input);
+      if (!focus.maskLast) im.mask(input);
+      if (focus.pointerOver) $(input).trigger("mouseenter");
       input.focus();
+      if (focus.maskLast) im.mask(input);
       setTimeout(function () {
         run(input, assert);
         done();
@@ -80,6 +83,10 @@ export default function (qunit, Inputmask) {
   testFormat("5.23", "Rs. 5.23");
   testFormat("0.25", "Rs. 0.25");
   testFormat("-1234.5", "-Rs. 1234.5");
+  testFormat("-5.2", "(Rs. 5.2)", {
+    groupSeparator: ",",
+    negationSymbol: { front: "(", back: ")" }
+  });
   testFormat("Rs.1234", "Rs.1234", { prefix: "Rs." });
   testFormat("-Rs. 50.25", "-Rs. 50.25", { max: 10 });
   testFormat("Rs. 5.00 p.a.", "Rs. 5 p.a.", { suffix: " p.a." });
@@ -106,6 +113,62 @@ export default function (qunit, Inputmask) {
       $(input).Type("5.");
       input.blur();
       assert.equal(input.value, "Rs. 5");
+    }
+  );
+
+  [
+    { name: "tab" },
+    { name: "tab without positioning", options: { positionCaretOnTab: false } },
+    { name: "tab, pointer over the field", pointerOver: true },
+    { name: "masked while it has the focus", maskLast: true }
+  ].forEach(function ({ name, options, ...focus }) {
+    [
+      { mask: { alias: "integer", suffix: " m2" }, result: "25 m2" },
+      { mask: { alias: "currency", suffix: " USD" }, result: "25.00 USD" },
+      { mask: { alias: "numeric", prefix: "Rs. " }, result: "Rs. 25" }
+    ].forEach(function ({ mask, result }) {
+      testAfterFocus(
+        `type 25 in an empty field - ${name} - ${result}`,
+        { ...mask, ...options },
+        function (input, assert) {
+          $(input).Type("25");
+          assert.equal(input.value, result);
+        },
+        focus
+      );
+    });
+  });
+
+  testAfterFocus(
+    'type -.25 in an empty currency with placeholder: ""',
+    {
+      alias: "currency",
+      prefix: "$",
+      suffix: " USD",
+      placeholder: "",
+      positionCaretOnTab: false
+    },
+    function (input, assert) {
+      $(input).Type("-.25");
+      assert.equal(input.value, "-$.25 USD");
+    }
+  );
+
+  qunit.test("set 25 with the suffix m2", function (assert) {
+    $("#qunit-fixture").append('<input type="text" id="testmask" />');
+    const testmask = document.getElementById("testmask");
+    Inputmask({ alias: "integer", suffix: " m2" }).mask(testmask);
+
+    testmask.value = "25";
+    assert.equal(testmask.value, "25 m2");
+  });
+
+  testAfterFocus(
+    "leaving an untouched currency clears it",
+    "currency",
+    function (input, assert) {
+      input.blur();
+      assert.equal(input.inputmask._valueGet(), "");
     }
   );
 
