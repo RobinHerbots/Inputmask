@@ -63,6 +63,7 @@
 - a date/datetime value given as an epoch timestamp (milliseconds) was fitted into the mask as digits and rendered an unrelated date, and `Inputmask.format()`, `isValid()` and `unmaskedvalue()` threw a TypeError on it; numbers below 1e11 keep the digit handling because they cannot be told apart from an yyyymmdd value #1186
 - cutting a selection was handled twice, once by the mask and once by the native cut, which could leave the field in an inconsistent state; the native cut is now cancelled and the selected value is written to the clipboard from the cut handler, also on a non-secure page where the Clipboard API is unavailable #1314
 - typing `32` behind `5.` in a numeric field with `digits: "0,3"` and a `groupSeparator` gave `0.532`
+- a dot in the prefix of a numeric field, e.g. `Rs. `, was taken for the radix point: `5.23` gave `Rs. 0.23`
 
 ### Tests
 

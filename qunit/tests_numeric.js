@@ -53,6 +53,62 @@ export default function (qunit, Inputmask) {
     }, 0);
   });
 
+  function testAfterFocus(name, options, run) {
+    qunit.test(name, function (assert) {
+      const done = assert.async();
+      $("#qunit-fixture").append('<input type="text" id="testmask" />');
+      const input = document.getElementById("testmask");
+
+      Inputmask(options).mask(input);
+      input.focus();
+      setTimeout(function () {
+        run(input, assert);
+        done();
+      }, 0);
+    });
+  }
+
+  function testFormat(value, expected, opts) {
+    qunit.test(`format ${value} as ${expected}`, function (assert) {
+      assert.equal(
+        Inputmask.format(value, { alias: "numeric", prefix: "Rs. ", ...opts }),
+        expected
+      );
+    });
+  }
+
+  testFormat("5.23", "Rs. 5.23");
+  testFormat("0.25", "Rs. 0.25");
+  testFormat("-1234.5", "-Rs. 1234.5");
+  testFormat("Rs.1234", "Rs.1234", { prefix: "Rs." });
+  testFormat("-Rs. 50.25", "-Rs. 50.25", { max: 10 });
+  testFormat("Rs. 5.00 p.a.", "Rs. 5 p.a.", { suffix: " p.a." });
+  // jitMasking leaves this prefix out, the "0." belongs to the number
+  testFormat(0.25, "0.25", {
+    prefix: "0.",
+    groupSeparator: ",",
+    jitMasking: true
+  });
+
+  testAfterFocus(
+    "type 5.23 with a dot in the prefix and enforceNegative",
+    { alias: "numeric", prefix: "Rs. ", enforceNegative: true },
+    function (input, assert) {
+      $(input).Type("5.23");
+      assert.equal(input.value, "-Rs. 5.23");
+    }
+  );
+
+  testAfterFocus(
+    "type 5. with a dot in the prefix and blur",
+    { alias: "numeric", prefix: "Rs. " },
+    function (input, assert) {
+      $(input).Type("5.");
+      input.blur();
+      assert.equal(input.value, "Rs. 5");
+    }
+  );
+
   qunit.module("Numeric.Extensions - currency");
   qunit.test("currency - type 1234.56", function (assert) {
     const done = assert.async(),
