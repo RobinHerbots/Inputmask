@@ -33,6 +33,22 @@ export default function (qunit, Inputmask) {
   });
 
   qunit.test(
+    "inserting before a gap keeps later digits in their slots #2917",
+    function (assert) {
+      const el = setup({ mask: "99999999" });
+      $(el).Type("1");
+      $.caret(el, 3);
+      $(el).Type("4");
+      $.caret(el, 6);
+      $(el).Type("7");
+      assert.equal(el.value, "1__4__7_");
+      $.caret(el, 0);
+      $(el).Type("0");
+      assert.equal(el.value, "01_4__7_");
+    }
+  );
+
+  qunit.test(
     "no insertMode option -> Insert toggles insertMode",
     function (assert) {
       const el = setup({ mask: "9999" });
