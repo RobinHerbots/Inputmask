@@ -358,6 +358,30 @@ export default function (qunit, Inputmask) {
     }
   );
 
+  [
+    ["+380(99)999-99-99", "[+380(39)123-45-67]", 1, "391234567"],
+    // hold the key until the caret is in front of the mask
+    ["+380(99)999-99-99", "+380(39)123-45-67[]", 20, "391234567"],
+    ["99-99", "__-[45]", 1, "67", "__-67"]
+  ].forEach(([mask, selected, times, typed, result = "+380(39)123-45-67"]) => {
+    qunit.test(
+      `${mask} - ${times} x Backspace on ${selected}, type ${typed}`,
+      function (assert) {
+        $("#qunit-fixture").append('<input type="text" id="testmask" />');
+        const testmask = document.getElementById("testmask"),
+          [before, selection] = selected.split(/[[\]]/);
+        testmask.value = before + selection;
+        Inputmask(mask, { positionCaretOnTab: false }).mask(testmask);
+
+        testmask.focus();
+        $.caret(testmask, before.length, (before + selection).length);
+        for (let i = 0; i < times; i++) $("#testmask").SendKey(keys.Backspace);
+        $("#testmask").Type(typed);
+        assert.equal(testmask.inputmask._valueGet(), result);
+      }
+    );
+  });
+
   qunit.module("Non-greedy masks");
   qunit.test(
     'inputmask("*", { greedy: false, repeat: "*" }) - replace cd with 1',
