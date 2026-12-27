@@ -264,6 +264,29 @@ export default function (qunit, Inputmask) {
     assert.equal(testmask.value, "01/01/1939", "Result " + testmask.value);
   });
 
+  qunit.test("day before min in a later month - #2816", function (assert) {
+    const $fixture = $("#qunit-fixture");
+    $fixture.append('<input type="text" id="testmask" />');
+    const testmask = document.getElementById("testmask");
+    Inputmask("datetime", {
+      inputFormat: "dd/MM/yyyy",
+      min: "21/08/2024",
+      max: "21/10/2024",
+      placeholder: "__/__/____",
+      clearIncomplete: true
+    }).mask(testmask);
+
+    testmask.focus();
+    $("#testmask").Type("10092024");
+    assert.equal(testmask.value, "10/09/2024");
+    $("#testmask").val("01102024");
+    assert.equal(testmask.value, "01/10/2024");
+    $("#testmask").val("10082024");
+    assert.notEqual(testmask.value, "10/08/2024");
+    $("#testmask").val("22102024");
+    assert.notEqual(testmask.value, "22/10/2024");
+  });
+
   qunit.test("min date as today (string format) - #818", function (assert) {
     const $fixture = $("#qunit-fixture");
     $fixture.append('<input type="text" id="testmask" />');
