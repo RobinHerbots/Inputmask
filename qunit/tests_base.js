@@ -359,28 +359,57 @@ export default function (qunit, Inputmask) {
   );
 
   [
-    ["+380(99)999-99-99", "[+380(39)123-45-67]", 1, "391234567"],
+    ["+380(99)999-99-99", "[+380(39)123-45-67]", "391234567", undefined, 1],
     // hold the key until the caret is in front of the mask
-    ["+380(99)999-99-99", "+380(39)123-45-67[]", 20, "391234567"],
-    ["99-99", "__-[45]", 1, "67", "__-67"]
-  ].forEach(([mask, selected, times, typed, result = "+380(39)123-45-67"]) => {
+    ["+380(99)999-99-99", "+380(39)123-45-67[]", "391234567", undefined, 20],
+    ["99-99", "__-[45]", "67", "__-67", 1],
+    ["+380(99)999-99-99", "[+380(39)123-45-67]", "391234567"],
+    ["https://*{1,20}", "[https://abc]", "hello", "https://hello"],
+    ["(999) 999", "(123[) 456]", "3", "(123) 3__"],
+    ["[1]-99", "[1-23]", "145", "1-45"],
+    ["99/99/9999", "12[/11]/2023", "/", "12/__/2023"],
+    [["+1 999 999", "+380 999 9999"], "[+1 123 456]", "1654321", "+1 654 321"]
+  ].forEach(([mask, selected, typed, expected, backspaces = 0]) => {
     qunit.test(
-      `${mask} - ${times} x Backspace on ${selected}, type ${typed}`,
+      backspaces
+        ? `${mask} - ${backspaces} x Backspace on ${selected}, type ${typed}`
+        : `${mask} - type ${typed} over ${selected}`,
       function (assert) {
         $("#qunit-fixture").append('<input type="text" id="testmask" />');
         const testmask = document.getElementById("testmask"),
-          [before, selection] = selected.split(/[[\]]/);
-        testmask.value = before + selection;
+          [before, selection, after] = selected.split(/[[\]]/),
+          value = before + selection + after;
+        testmask.value = value;
         Inputmask(mask, { positionCaretOnTab: false }).mask(testmask);
 
-        testmask.focus();
-        $.caret(testmask, before.length, (before + selection).length);
-        for (let i = 0; i < times; i++) $("#testmask").SendKey(keys.Backspace);
-        $("#testmask").Type(typed);
-        assert.equal(testmask.inputmask._valueGet(), result);
+        $.caret(testmask, before.length, before.length + selection.length);
+        for (let i = 0; i < backspaces; i++)
+          $(testmask).SendKey(keys.Backspace);
+        $(testmask).Type(typed);
+        assert.equal(testmask.inputmask._valueGet(), expected ?? value);
       }
     );
   });
+
+  qunit.test(
+    "+X9 - type a key for which the validator only returns a caret position",
+    function (assert) {
+      $("#qunit-fixture").append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("+X9", {
+        definitions: {
+          X: {
+            validator: (chrs, maskset, pos) =>
+              chrs === "a" ? { caret: pos } : /[0-9]/.test(chrs)
+          }
+        }
+      }).mask(testmask);
+
+      $.caret(testmask, 0, 3);
+      $(testmask).Type("a12");
+      assert.equal(testmask.inputmask._valueGet(), "+12");
+    }
+  );
 
   qunit.module("Non-greedy masks");
   qunit.test(
