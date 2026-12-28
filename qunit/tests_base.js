@@ -745,7 +745,9 @@ export default function (qunit, Inputmask) {
         positionCaretOnTab: false
       }).mask(input);
       input.value = "12";
-      input.form.dispatchEvent(new Event("submit"));
+      // Firefox submits the form for a synthetic event as well.
+      input.form.addEventListener("submit", (e) => e.preventDefault());
+      input.form.dispatchEvent(new Event("submit", { cancelable: true }));
 
       input.focus();
       setTimeout(function () {
