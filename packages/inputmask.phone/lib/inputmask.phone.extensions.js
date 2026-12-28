@@ -38,7 +38,7 @@ function escapeMaskLiterals(mask) {
 }
 
 function selectPhoneCodes(opts) {
-  let phoneCodes = opts.phoneCodes || [];
+  let phoneCodes = opts.maskPhoneCodes || opts.phoneCodes || [];
 
   if (opts.countrycode) {
     const callingCode = String(opts.countrycode).replace(/\D/g, ""),
@@ -180,7 +180,7 @@ function patchGetMetadata(Inputmask) {
 }
 
 function phoneMaskFor(opts) {
-  const phoneCodes = opts.phoneCodes || [],
+  const phoneCodes = opts.maskPhoneCodes || opts.phoneCodes || [],
     callingCode = String(opts.countrycode || "");
   let byCallingCode = maskCache.get(phoneCodes);
 
@@ -238,19 +238,13 @@ function registerPhone(Inputmask) {
         return maskedValue.replace(/[\s()#-]/g, "");
       },
       inputmode: "tel"
-    },
-    // Kept for compatibility with the original inputmask.phone package.
-    libphonenumber: {
-      regex: "\\+\\d{3} \\d{3} \\d{2} \\d{2}"
     }
   });
 }
 
 function registerPhoneCodes(Inputmask, aliasName, data) {
-  const phoneCodes = data.phoneCodes || [];
-
-  Inputmask.extendAliases({
-    [aliasName]: {
+  const phoneCodes = data.phoneCodes || [],
+    alias = {
       alias: "abstractphone",
       countrycode: data.countrycode || "",
       phoneCodes,
@@ -258,7 +252,13 @@ function registerPhoneCodes(Inputmask, aliasName, data) {
       // the matching branch.  Setting it inside mask() is too late: Inputmask
       // has already resolved the alias option by then.  Unfolded lists keep
       // the default false, which preserves country switching and metadata.
-      keepStatic: phoneCodes.length > 500
-    }
-  });
+      keepStatic:
+        data.keepStatic !== undefined
+          ? data.keepStatic
+          : (data.maskPhoneCodes || phoneCodes).length > 500
+    };
+
+  if (data.maskPhoneCodes) alias.maskPhoneCodes = data.maskPhoneCodes;
+  if (data.definitions) alias.definitions = data.definitions;
+  Inputmask.extendAliases({ [aliasName]: alias });
 }

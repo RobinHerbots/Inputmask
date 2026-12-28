@@ -19,6 +19,8 @@
   ],
   "scripts": {
     "generate:metadata": "node bin/generate-from-libphonenumber.js",
+    "generate:country": "node bin/generate-country-from-libphonenumber.js",
+    "generate:be": "node bin/generate-country-from-libphonenumber.js --country=BE",
     "verify:masks": "node bin/verify-masks.js"
   },
   "peerDependencies": {

@@ -1,4 +1,4 @@
-export function alternate(maskPos: any, c: any, strict: any, fromIsValid: any, rAltPos: any, selection: any): boolean;
+export function alternate(maskPos: any, c: any, strict: any, fromIsValid: any, rAltPos: any, selection: any, preferStaticInput?: boolean): boolean;
 export function isComplete(buffer: any): any;
 export function isSelection(posObj: any): boolean;
 export function isValid(pos: any, c: any, strict: any, fromIsValid: any, fromAlternate: any, validateOnly: any, fromCheckval: any): any;

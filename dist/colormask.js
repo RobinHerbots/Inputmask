@@ -1958,7 +1958,7 @@
   }
 
   // tobe put on prototype?
-  function alternate(maskPos, c, strict, fromIsValid, rAltPos, selection) {
+  function alternate(maskPos, c, strict, fromIsValid, rAltPos, selection, preferStaticInput = false) {
     // pos == true => generalize
     const inputmask = this,
       opts = this.opts,
@@ -2016,7 +2016,7 @@
       decisionPos = parseInt(lastAlt);
       maskset.excludes[decisionPos] = maskset.excludes[decisionPos] || [];
       // generalize
-      if (maskPos !== true) {
+      if (maskPos !== true && preferStaticInput !== true) {
         maskset.excludes[decisionPos].push(getDecisionTaker(prevAltPos) + ":" + prevAltPos.alternation);
       }
       const validInputs = [];
@@ -2046,7 +2046,21 @@
         const targetTemplate = getMaskTemplate.call(inputmask, true, 0);
         for (i = 0; i < validInputs.length; i++) {
           input = validInputs[i];
-          if (targetTemplate[nextPos + 1] === input && opts.numericInput !== true) {
+          // Replay matching static literals before seeking the next definition.
+          let matchingStaticPos = -1;
+          if (opts.numericInput !== true) {
+            const nextDynamicPos = seekNext.call(inputmask, nextPos, false, false);
+            for (let staticPos = nextPos + 1; staticPos < nextDynamicPos; staticPos++) {
+              const test = getTest.call(inputmask, staticPos);
+              if (test.match.static && test.match.def === input) {
+                matchingStaticPos = staticPos;
+                break;
+              }
+            }
+          }
+          if (matchingStaticPos !== -1) {
+            nextPos = matchingStaticPos;
+          } else if (targetTemplate[nextPos + 1] === input && opts.numericInput !== true) {
             nextPos++;
           } else if (nextPos === -1 && i === 0 && opts.digitsOptional === false) {
             nextPos = determineNewCaretPosition.call(inputmask, {
@@ -2102,7 +2116,7 @@
             if (prevAltPos.alternation != null) {
               const decisionTaker = getDecisionTaker(prevAltPos);
               if (maskset.excludes[decisionPos].indexOf(decisionTaker + ":" + prevAltPos.alternation) !== -1) {
-                returnRslt = alternate.call(inputmask, maskPos, c, strict, fromIsValid, decisionPos - 1, selection);
+                returnRslt = alternate.call(inputmask, maskPos, c, strict, fromIsValid, decisionPos - 1, selection, preferStaticInput);
                 break;
               }
               maskset.excludes[decisionPos].push(decisionTaker + ":" + prevAltPos.alternation);
@@ -2110,7 +2124,7 @@
             } else delete maskset.excludes[decisionPos];
           } else {
             // latest alternation
-            returnRslt = alternate.call(inputmask, maskPos, c, strict, fromIsValid, decisionPos - 1, selection);
+            returnRslt = alternate.call(inputmask, maskPos, c, strict, fromIsValid, decisionPos - 1, selection, preferStaticInput);
             break;
           }
         } else {
@@ -2343,7 +2357,10 @@
       });
       return rslt;
     }
-    let result = true;
+    let result = true,
+      branchSpecificStaticMismatch = false,
+      preferredStaticAlternation,
+      preferredStaticBranches;
     const positionsClone = maskset.validPositions.slice(); // snapshot currentPositions (shallow: entries are never mutated in place during a validation pass)
 
     if (opts.keepStatic === false && maskset.excludes[maskPos] !== undefined && fromAlternate !== true && typeof fromAlternate !== "number" && fromIsValid !== true) {
@@ -2368,6 +2385,46 @@
             caret: seekNext.call(inputmask, maskPos)
           };
         } else {
+          // A character matching another branch's later literal must select that
+          // branch instead of being consumed by the current branch.
+          if (inputmask.hasAlternator) {
+            const staticAlternatives = new Map();
+            getTests.call(inputmask, maskPos).forEach(function (test) {
+              if (test.match.static && test.alternation !== undefined) {
+                const alternatives = staticAlternatives.get(test.alternation) || {
+                  branches: new Set(),
+                  definitions: new Set()
+                };
+                String(test.locator[test.alternation]).split(",").forEach(branch => alternatives.branches.add(branch));
+                alternatives.definitions.add(test.match.def);
+                staticAlternatives.set(test.alternation, alternatives);
+              }
+            });
+            const nextPosition = seekNext.call(inputmask, maskPos, false, maskPos !== 0);
+            branchSpecificStaticMismatch = Array.from(staticAlternatives.entries()).some(([alternation, {
+              branches,
+              definitions
+            }]) => {
+              if (branches.size < 2 || definitions.size < 2) return false;
+              const matchingBranches = new Set();
+              branches.forEach(branch => {
+                for (let futurePos = maskPos + 1; futurePos <= nextPosition; futurePos++) {
+                  const branchTests = getTests.call(inputmask, futurePos).filter(test => String(test.locator[alternation]).split(",").includes(branch));
+                  if (branchTests.some(test => !test.match.static)) break;
+                  if (branchTests.some(test => test.match.static && test.match.def === c)) {
+                    matchingBranches.add(branch);
+                    break;
+                  }
+                }
+              });
+              if (matchingBranches.size > 0) {
+                preferredStaticAlternation = alternation;
+                preferredStaticBranches = matchingBranches;
+                return true;
+              }
+              return false;
+            });
+          }
           if (opts.insertMode || maskset.validPositions[seekNext.call(inputmask, maskPos)] === undefined || pos.end > maskPos) {
             // does the input match on a further position?
             let skip = false;
@@ -2381,7 +2438,7 @@
             if (pos.end > maskPos) {
               maskset.validPositions[maskPos] = undefined;
             }
-            if (!skip && !isMask.call(inputmask, maskPos, opts.keepStatic && maskPos === 0)) {
+            if (!skip && !branchSpecificStaticMismatch && !isMask.call(inputmask, maskPos, opts.keepStatic && maskPos === 0)) {
               for (let nPos = maskPos + 1, snPos = seekNext.call(inputmask, maskPos, false, maskPos !== 0); nPos <= snPos; nPos++) {
                 // if (!isMask(nPos, true)) {
                 // 	continue;
@@ -2401,9 +2458,32 @@
         fromAlternate = true; // stop possible loop
         if (result === false) {
           // try alternating when the validation fails
-          if (opts.keepStatic === true || isFinite(parseInt(opts.keepStatic)) && maskPos >= opts.keepStatic) {
-            // console.log("alternate 0");
-            result = alternate.call(inputmask, maskPos, c, strict, fromIsValid, undefined, pos);
+          if (branchSpecificStaticMismatch || opts.keepStatic === true || isFinite(parseInt(opts.keepStatic)) && maskPos >= opts.keepStatic) {
+            if (branchSpecificStaticMismatch && preferredStaticAlternation !== undefined) {
+              let decisionPos = getLastValidPosition.call(inputmask);
+              for (; decisionPos >= 0; decisionPos--) {
+                const decisionTest = decisionPos === 0 ? getTest.call(inputmask, 0) : maskset.validPositions[decisionPos];
+                if (decisionTest?.alternation === preferredStaticAlternation) {
+                  break;
+                }
+              }
+              if (decisionPos >= 0) {
+                const availableBranches = new Set();
+                getTests.call(inputmask, maskPos).forEach(test => {
+                  if (test.match.static && test.alternation === preferredStaticAlternation) {
+                    String(test.locator[preferredStaticAlternation]).split(",").forEach(branch => availableBranches.add(branch));
+                  }
+                });
+                const excludes = new Set(maskset.excludes[decisionPos] || []);
+                availableBranches.forEach(branch => {
+                  if (!preferredStaticBranches.has(branch)) {
+                    excludes.add(`${branch}:${preferredStaticAlternation}`);
+                  }
+                });
+                maskset.excludes[decisionPos] = [...excludes];
+              }
+            }
+            result = alternate.call(inputmask, maskPos, c, strict, fromIsValid, undefined, pos, branchSpecificStaticMismatch);
           }
         } else if (result === true) {
           // try alternating when the validation succeeds
