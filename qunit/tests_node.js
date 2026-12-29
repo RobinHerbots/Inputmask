@@ -170,6 +170,44 @@ QUnit.test(
   }
 );
 
+QUnit.module("phone metadata");
+
+QUnit.test(
+  "generated Belgium formats match libphonenumber",
+  async function (assert) {
+    const Inputmask = require("../dist/inputmask").default,
+      { parsePhoneNumber } = await import("libphonenumber-js/max"),
+      { registerPhone, registerPhoneCodes } =
+        await import("../packages/inputmask.phone/lib/inputmask.phone.extensions.js"),
+      { default: data } =
+        await import("../packages/inputmask.phone/lib/phone-codes/phone-be.generated.js");
+    registerPhone(Inputmask);
+    registerPhoneCodes(Inputmask, "phoneBeGeneratedNode", data);
+
+    for (const value of [
+      "022345678",
+      "012345678",
+      "042123456",
+      "043123456",
+      "0450001234",
+      "0460012345",
+      "0470012345",
+      "0480012345",
+      "0490012345",
+      "080012345",
+      "090012345"
+    ]) {
+      const number = parsePhoneNumber(value, "BE");
+      assert.ok(number && number.isValid(), "valid metadata example " + value);
+      assert.equal(
+        Inputmask.format(value, { alias: "phoneBeGeneratedNode" }),
+        number.formatInternational(),
+        "international format " + value
+      );
+    }
+  }
+);
+
 // Under the QUnit CLI the runner owns the start and the reporter. When run
 // directly with node, start here and derive the exit code from the results.
 if (!globalThis.QUnit) {
