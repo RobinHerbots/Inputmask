@@ -3,7 +3,7 @@
  * https://github.com/RobinHerbots/Inputmask
  * Copyright (c) 2010 - 2026 Robin Herbots
  * Licensed under the MIT license
- * Version: 5.1.0-beta.40
+ * Version: 5.1.0-beta.41
  */
 (function (global, factory) {
   typeof exports === 'object' && typeof module !== 'undefined' ? (module.exports = factory(), module.exports.default = module.exports) :

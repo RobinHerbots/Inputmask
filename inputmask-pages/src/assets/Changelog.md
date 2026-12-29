@@ -6,6 +6,7 @@
 
 - Provide TypeScript definitions #1939
 - add displayChar option to mask definitions (masked display, native value) #2402
+- numeric: add `enforceNegative` option to force negative entry; when enabled, positive `min`/`max` values are ignored #2173
 - datetime accepts whole values written in the outputFormat and converts them to the inputFormat #576
 - headless / non-DOM usage: `Inputmask` runs entirely in-memory without an element (Node.js, React controlled inputs, CLI prompts, SSR)
 - `inputmask/extensions/date.i18n` exposes the date translations for extending or merging into the `i18n` option
@@ -34,6 +35,7 @@
 
 ### Fixed
 
+- datetime: `12:xx PM` in a 12-hour `TT` format is converted to `12:xx` instead of rolling over to the next day at `00:xx`
 - a placeholder map only covered the positions it listed and rendered the mask symbols for the rest, `{mask: "999", placeholder: {0: "a"}}` rendered `a**`
 - `placeholder: null` rendered the mask symbols instead of the default placeholder, `{mask: "999", placeholder: null}` rendered `***`
 - a placeholder map with a gap on a custom definition that declares no placeholder of its own rendered the mask symbol, `{mask: "w", definitions: {w: {validator: "[0-9]"}}, placeholder: {}}` rendered `w`
