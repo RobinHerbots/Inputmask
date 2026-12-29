@@ -8,21 +8,37 @@
  * simulates keystrokes into a jsdom input for every mask.  Both modes are
  * build-time/dev-only and have no runtime impact on the package.
  */
+import { readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 import {
   registerPhone,
   registerPhoneCodes
 } from "../lib/inputmask.phone.extensions.js";
-import phoneBe from "../lib/phone-codes/phone-be.js";
-import phoneCa from "../lib/phone-codes/phone-ca.js";
-import phoneHu from "../lib/phone-codes/phone-hu.js";
+import phoneCa from "../lib/phone-codes/phone-ca.generated.js";
 import phoneIt from "../lib/phone-codes/phone-it.js";
-import phoneGenerated from "../lib/phone-codes/phone-libphonenumber.generated.js";
-import phoneMx from "../lib/phone-codes/phone-mx.js";
-import phoneNl from "../lib/phone-codes/phone-nl.js";
-import phoneRu from "../lib/phone-codes/phone-ru.js";
-import phone from "../lib/phone-codes/phone.js";
+import phoneMx from "../lib/phone-codes/phone-mx.generated.js";
+import phoneNl from "../lib/phone-codes/phone-nl.generated.js";
+import phoneGenerated from "../lib/phone-codes/phone.generated.js";
+
+const generatedCountryFiles = (
+    await readdir(new URL("../lib/phone-codes/", import.meta.url))
+  )
+    .filter((file) => /^phone-[a-z]{2}\.generated\.js$/.test(file))
+    .sort(),
+  generatedCountryDatasets = Object.fromEntries(
+    await Promise.all(
+      generatedCountryFiles.map(async (file) => {
+        const country = file.match(/^phone-([a-z]{2})\.generated\.js$/)[1],
+          aliasName =
+            "phone" + country[0].toUpperCase() + country.slice(1) + "Generated",
+          dataset = await import(
+            new URL(`../lib/phone-codes/${file}`, import.meta.url)
+          );
+        return [aliasName, dataset.default];
+      })
+    )
+  );
 
 const argValue = (name) => {
     const arg = process.argv.find((value) => value.startsWith(`--${name}=`));
@@ -38,14 +54,12 @@ const argValue = (name) => {
   patterns = ["123456789", "987654321", "246813579", "135792468"],
   datasets = Object.fromEntries(
     Object.entries({
-      phone,
-      phoneBe,
+      ...generatedCountryDatasets,
+      phone: phoneGenerated,
       phoneCa,
-      phoneHu,
       phoneIt,
       phoneMx,
       phoneNl,
-      phoneRu,
       phoneGenerated
     }).filter(([name]) => !datasetFilter || name === datasetFilter)
   );
@@ -143,21 +157,40 @@ for (const [name, data] of Object.entries(datasets)) {
   registerPhoneCodes(Inputmask, `verify_${name}`, data);
 }
 
-function typeValue(alias, value) {
+async function typeValue(alias, value) {
   const input = dom.window.document.createElement("input"),
     $ = Inputmask.dependencyLib;
 
   dom.window.document.body.appendChild(input);
   Inputmask(alias).mask(input);
   input.focus();
+  await new Promise((resolve) => setTimeout(resolve, 0));
 
   // Mirror qunit/simulator.js: keydown, keypress and keyup are all sent, and
   // defaultPrevented is not consulted because $.Event is not cancelable there.
-  for (const chr of value) {
+  for (let i = 0; i < value.length; i++) {
+    const chr = value[i];
+    const beforeCaret = input.inputmask.caretPos?.begin ?? 0;
+
     for (const type of ["keydown", "keypress", "keyup"]) {
       const event = new $.Event(type);
       event.key = chr;
       input.dispatchEvent(event);
+    }
+
+    // A typed digit can select a branch and auto-fill static mask digits,
+    // moving the caret past them. A human would see that jump and skip those
+    // digits; mirror that by consuming the matching next sample digits.
+    const afterCaret = input.inputmask.caretPos?.begin ?? beforeCaret,
+      filled = digits(input.value.slice(beforeCaret, afterCaret));
+    if (filled.length <= 1) continue;
+    let skip = filled;
+    const typedIndex = skip.indexOf(chr);
+    if (typedIndex === -1) continue;
+    skip = skip.slice(0, typedIndex) + skip.slice(typedIndex + 1);
+    for (const digit of skip) {
+      if (i + 1 < value.length && value[i + 1] === digit) i++;
+      else break;
     }
   }
 
@@ -221,7 +254,7 @@ for (const [name, data] of Object.entries(datasets)) {
       // the first sample happened to match a more specific sibling mask.
       for (const pattern of patterns) {
         const typeSample = samples(entry.mask, data.countrycode, pattern);
-        lastTyped = typeValue(alias, typeSample.values.type);
+        lastTyped = await typeValue(alias, typeSample.values.type);
         if (lastTyped === typeSample.expected.type) {
           typedOk = true;
           break;

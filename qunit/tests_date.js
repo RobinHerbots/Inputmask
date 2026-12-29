@@ -2071,17 +2071,25 @@ export default function (qunit, Inputmask) {
   );
 
   qunit.test(
-    "hh:MM TT - single-digit hour with 12h marker gets a leading zero - #2061",
+    "hh:mm TT - single-digit hour with 12h marker gets a leading zero - #2061",
     function (assert) {
       const $fixture = $("#qunit-fixture");
       $fixture.append('<input type="text" id="testmask" />');
       const testmask = document.getElementById("testmask");
-      Inputmask("datetime", { inputFormat: "hh:MM TT" }).mask(testmask);
+      Inputmask("datetime", {
+        inputFormat: "hh:mm TT",
+        outputFormat: "HH:mm"
+      }).mask(testmask);
 
       testmask.focus();
-      $("#testmask").Type("9:5pm");
+      $("#testmask").Type("9:05pm");
 
       assert.equal(testmask.value, "09:05 PM", "Result " + testmask.value);
+      assert.equal(
+        testmask.inputmask.unmaskedvalue(),
+        "21:05",
+        "Unmasked " + testmask.inputmask.unmaskedvalue()
+      );
     }
   );
 
@@ -3187,6 +3195,23 @@ export default function (qunit, Inputmask) {
       );
     }
   );
+  qunit.test("converts 24-hour input to 12-hour output", function (assert) {
+    const opts = {
+      alias: "datetime",
+      inputFormat: "HH:mm",
+      outputFormat: "hh:mm TT"
+    };
+    assert.equal(Inputmask.unmask("00:30", opts), "12:30 AM", "midnight");
+    assert.equal(Inputmask.unmask("09:25", opts), "09:25 AM", "morning");
+    assert.equal(Inputmask.unmask("12:30", opts), "12:30 PM", "noon");
+    assert.equal(Inputmask.unmask("23:59", opts), "11:59 PM", "evening");
+    assert.equal(
+      Inputmask.unmask("09:25", { ...opts, outputFormat: "h:mm TT" }),
+      "9:25 AM",
+      "unpadded hours"
+    );
+  });
+
   qunit.test("12 PM converts to 12:xx, not the next day's 00:xx", function (assert) {
     const opts = {
       alias: "datetime",

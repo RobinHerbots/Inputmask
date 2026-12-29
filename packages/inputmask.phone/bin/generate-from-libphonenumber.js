@@ -14,7 +14,7 @@ import {
 } from "libphonenumber-js/min";
 
 const destination = new URL(
-    "../lib/phone-codes/phone-libphonenumber.generated.js",
+    "../lib/phone-codes/phone.generated.js",
     import.meta.url
   ),
   displayName = new Intl.DisplayNames(["en"], { type: "region" });

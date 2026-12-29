@@ -5,6 +5,37 @@ export default function (qunit, Inputmask) {
   qunit.module("Simple masking");
 
   qunit.test(
+    "remove only unbinds the current input's form events",
+    function (assert) {
+      const form = document.createElement("form");
+      form.innerHTML = "<input><input>";
+      const [first, second] = form.elements;
+      const listeners = { submit: new Set(), reset: new Set() };
+      const { addEventListener, removeEventListener } = form;
+
+      form.addEventListener = function (type, handler, options) {
+        listeners[type]?.add(handler);
+        addEventListener.call(this, type, handler, options);
+      };
+      form.removeEventListener = function (type, handler, options) {
+        listeners[type]?.delete(handler);
+        removeEventListener.call(this, type, handler, options);
+      };
+
+      Inputmask("999").mask(first);
+      Inputmask("999").mask(second);
+      Inputmask("99-99").mask(first);
+      first.inputmask.remove();
+      assert.equal(listeners.submit.size, 1);
+      assert.equal(listeners.reset.size, 1);
+
+      second.inputmask.remove();
+      assert.equal(listeners.submit.size, 0);
+      assert.equal(listeners.reset.size, 0);
+    }
+  );
+
+  qunit.test(
     'inputmask("99-99-99", { clearMaskOnLostFocus: false}',
     function (assert) {
       const $fixture = $("#qunit-fixture");

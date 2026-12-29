@@ -4,6 +4,40 @@ export default function (qunit, Inputmask) {
   var $ = Inputmask.dependencyLib;
   qunit.module("Alternations");
 
+  qunit.test(
+    "branch-specific static mismatch selects matching alternative",
+    function (assert) {
+      var $fixture = $("#qunit-fixture");
+      $fixture.append(
+        '<input type="text" id="fixedline" /><input type="text" id="mobile" />'
+      );
+      var fixedline = document.getElementById("fixedline"),
+        mobile = document.getElementById("mobile"),
+        options = {
+          mask: ["+32 45Z ZZ ZZ ZZ", "+32 4 2ZZ ZZ ZZ"],
+          keepStatic: false,
+          usePrototypeDefinitions: false,
+          definitions: { Z: { validator: "[0-9]" } }
+        };
+
+      Inputmask(options).mask(fixedline);
+      $("#fixedline").Type("42123456");
+      assert.equal(
+        fixedline.inputmask._valueGet(),
+        "+32 4 212 34 56",
+        "The fixed-line branch should match the typed second digit"
+      );
+
+      Inputmask(options).mask(mobile);
+      $("#mobile").Type("450001234");
+      assert.equal(
+        mobile.inputmask._valueGet(),
+        "+32 450 00 12 34",
+        "The mobile branch should remain selectable"
+      );
+    }
+  );
+
   qunit.test('"9{1,2}C|S A{1,3} 9{4}" - ankitajain32', function (assert) {
     var $fixture = $("#qunit-fixture");
     $fixture.append('<input type="text" id="testmask" />');

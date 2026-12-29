@@ -6,7 +6,7 @@ Phone aliases for Inputmask 5.x. This is the in-tree port of
 ```js
 import Inputmask from "inputmask";
 import { registerPhoneCodes } from "inputmask.phone";
-import phonebe from "inputmask.phone/phone-codes/phone-be";
+import phonebe from "inputmask.phone/phone-codes/phone-be.generated";
 
 registerPhoneCodes(Inputmask, "phonebe", phonebe);
 Inputmask("phonebe").mask(document.querySelector("input"));
@@ -15,7 +15,14 @@ Inputmask("phonebe").mask(document.querySelector("input"));
 Importing the package registers the `abstractphone` alias. Country datasets
 are opt-in through `registerPhoneCodes`. The original alias names are kept:
 `phone`, `phonebe`, `phoneca`, `phonehu`, `phoneit`, `phonemx`, `phonenl`,
-`phoneru`.
+`phoneru`. The global `phone` dataset is `phone.generated.js`; `phonebe`,
+`phoneca`, `phonehu`, `phonemx`, `phonenl`, and `phoneru` also use their generated
+datasets. Generated region
+datasets are also exported from `phone-codes` as
+`phone{CC}Generated`. Opt-in metadata-generated country datasets can be produced
+with `npm run generate:country --workspace inputmask.phone -- --country=US`; see
+[the generation documentation](docs/libphonenumber.md#per-country-metadata-generator)
+for limitations and examples.
 
 ## Verifying masks
 
