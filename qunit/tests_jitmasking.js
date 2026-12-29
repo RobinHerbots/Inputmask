@@ -246,4 +246,20 @@ export default function (qunit, Inputmask) {
       assert.equal(testmask.value, "0.5", "Result " + testmask.value);
     });
   });
+
+  qunit.test(
+    "url alias + jitMasking - initial values (#2767)",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+
+      ["http://t", "https://test.com", "ftp://t"].forEach(function (url) {
+        testmask.value = url;
+        Inputmask({ alias: "url", jitMasking: true }).mask(testmask);
+        assert.equal(testmask.value, url, "Result " + testmask.value);
+        testmask.inputmask.remove();
+      });
+    }
+  );
 }
