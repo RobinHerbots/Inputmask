@@ -1,15 +1,11 @@
 import React from "react";
-import { createInputmaskAdapter } from "inputmask";
+import { createInputmaskAdapter, type InputmaskOptions } from "inputmask";
 
 type Adapter = ReturnType<typeof createInputmaskAdapter>;
 
 export type MaskChangePayload = Parameters<Parameters<Adapter["on"]>[0]>[0];
 
-export type InputmaskOptions = {
-  mask?: string | string[] | Record<string, unknown>;
-  alias?: string;
-  [key: string]: unknown;
-};
+export type { InputmaskOptions };
 
 export interface InputmaskProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,

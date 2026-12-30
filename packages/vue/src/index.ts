@@ -1,13 +1,9 @@
 import type { App, Directive } from "vue";
-import { createInputmaskAdapter } from "inputmask";
+import { createInputmaskAdapter, type InputmaskOptions } from "inputmask";
 
 type Adapter = ReturnType<typeof createInputmaskAdapter>;
 
-export type InputmaskOptions = {
-  mask?: string | string[] | Record<string, unknown>;
-  alias?: string;
-  [key: string]: unknown;
-};
+export type { InputmaskOptions };
 
 export type InputmaskBinding = InputmaskOptions | string | string[] | undefined;
 
