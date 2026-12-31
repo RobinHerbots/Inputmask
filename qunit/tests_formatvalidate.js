@@ -1,6 +1,27 @@
 export default function (qunit, Inputmask) {
   qunit.module("Value formatting");
   qunit.test(
+    "9 and * match decimal digits, not all Unicode numbers #2933",
+    function (assert) {
+      ["999", "***"].forEach(function (mask) {
+        ["012", "０１２", "٣٤٥", "१२३"].forEach(function (value) {
+          assert.true(
+            Inputmask.isValid(value, mask),
+            mask + " accepts " + value
+          );
+        });
+        ["½¼¾", "²³¹", "ⅧⅨⅩ"].forEach(function (value) {
+          assert.false(
+            Inputmask.isValid(value, mask),
+            mask + " rejects " + value
+          );
+        });
+      });
+      assert.true(Inputmask.isValid("aÉ字", "***"));
+    }
+  );
+
+  qunit.test(
     "Custom validator state is independent at each position",
     function (assert) {
       const options = {
