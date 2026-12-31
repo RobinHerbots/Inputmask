@@ -4418,10 +4418,10 @@
     yyyy: ["[0-9]{4}", Date.prototype.setFullYear, "year", function () {
       return pad(Date.prototype.getFullYear.call(this), 4);
     }, 4],
-    h: ["[1-9]|1[0-2]", Date.prototype.setHours, "hours", Date.prototype.getHours],
+    h: ["[1-9]|1[0-2]", Date.prototype.setHours, "hours", get12Hour],
     // Hours; no leading zero for single-digit hours (12-hour clock).
     hh: ["[0][1-9]|1[0-2]", Date.prototype.setHours, "hours", function () {
-      return pad(Date.prototype.getHours.call(this), 2);
+      return pad(get12Hour.call(this), 2);
     }],
     // Hours; leading zero for single-digit hours (12-hour clock).
     hx: [function (x) {
@@ -5097,11 +5097,11 @@
       this.setHours(hours - 12);
     }
   }
+  function get12Hour() {
+    return this.getHours() % 12 || 12;
+  }
   function getAMPM() {
-    const date = this;
-    let hours = date.getHours();
-    hours = hours || 12;
-    return hours >= 12 ? "PM" : "AM";
+    return this.getHours() >= 12 ? "PM" : "AM";
   }
   function getTimeZoneAbbreviated() {
     // not perfect, but ok for now
@@ -6264,7 +6264,7 @@
   const EventRuler = {
     on: function (input, eventName, eventHandler) {
       const $ = input.inputmask.dependencyLib;
-      let ev = function (e) {
+      const ev = function (e) {
         if (e.originalEvent) {
           e = e.originalEvent || e; // get original event from jquery event
           arguments[0] = e;
@@ -6281,7 +6281,7 @@
           if (imOpts) {
             new InputmaskExport(imOpts).mask(that);
           }
-        } else if (!["submit", "reset", "setvalue"].includes(e.type) && this.nodeName !== "FORM" && (that.disabled || that.readOnly && !(e.type === "keydown" && e.ctrlKey && e.key === keys.c || opts.tabThrough === false && e.key === keys.Tab))) {
+        } else if (!["submit", "reset", "setvalue"].includes(e.type) && this.nodeName !== "FORM" && (that.disabled || that.readOnly && !(e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && e.key?.toLowerCase() === keys.c || opts.tabThrough === false && e.key === keys.Tab))) {
           e.preventDefault();
         } else {
           switch (e.type) {
@@ -6359,16 +6359,37 @@
       // add inputmask namespace to event
       eventName = `${eventName}.inputmask`;
       if (["submit.inputmask", "reset.inputmask"].includes(eventName)) {
-        ev = ev.bind(input); // bind creates a new eventhandler (wrap)
-        if (input.form !== null) $(input.form).on(eventName, ev);
+        const form = input.form;
+        if (form) {
+          const handler = ev.bind(input);
+          input.inputmask.events[eventName] = {
+            form,
+            handler
+          };
+          $(form).on(eventName, handler);
+        }
       } else {
         $(input).on(eventName, ev);
       }
     },
     off: function (input, event) {
       if (input.inputmask) {
-        const $ = input.inputmask.dependencyLib;
+        const {
+          dependencyLib: $,
+          events
+        } = input.inputmask;
+        const removeAll = !event || event === ".inputmask";
         $(input).off(event || ".inputmask");
+        for (const name of Object.keys(events)) {
+          if (removeAll || name === event || name === `${event}.inputmask`) {
+            const {
+              form,
+              handler
+            } = events[name];
+            $(form).off(name, handler);
+            delete events[name];
+          }
+        }
       }
     }
   };

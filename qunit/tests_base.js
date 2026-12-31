@@ -5,6 +5,31 @@ export default function (qunit, Inputmask) {
   qunit.module("Simple masking");
 
   qunit.test(
+    "read-only fields allow Ctrl+C and Command+C to copy a selection #2680",
+    function (assert) {
+      const input = document.createElement("input");
+      input.value = "abcd";
+      Inputmask("aa-aa").mask(input);
+      input.readOnly = true;
+      input.select();
+
+      function keydown(key, modifiers) {
+        return input.dispatchEvent(
+          new KeyboardEvent("keydown", { key, cancelable: true, ...modifiers })
+        );
+      }
+
+      assert.ok(keydown("c", { ctrlKey: true }), "Ctrl+C");
+      assert.ok(keydown("c", { metaKey: true }), "Command+C");
+      assert.ok(keydown("C", { ctrlKey: true }), "Ctrl+C with Caps Lock");
+      assert.notOk(keydown("c", { ctrlKey: true, altKey: true }), "AltGr+C");
+      assert.notOk(keydown("x", { metaKey: true }), "cut is still blocked");
+      assert.notOk(keydown("Backspace"), "deletion is still blocked");
+      assert.equal(input.value, "ab-cd");
+    }
+  );
+
+  qunit.test(
     "remove only unbinds the current input's form events",
     function (assert) {
       const form = document.createElement("form");
