@@ -62,6 +62,9 @@
 - the `<input-mask>` custom element was missing from the published bundles: the module that registers it is imported for its side effects only and the bundle build dropped it, so `customElements.define("input-mask", ...)` never ran
 - a date/datetime value given as an epoch timestamp (milliseconds) was fitted into the mask as digits and rendered an unrelated date, and `Inputmask.format()`, `isValid()` and `unmaskedvalue()` threw a TypeError on it; numbers below 1e11 keep the digit handling because they cannot be told apart from an yyyymmdd value #1186
 - cutting a selection was handled twice, once by the mask and once by the native cut, which could leave the field in an inconsistent state; the native cut is now cancelled and the selected value is written to the clipboard from the cut handler, also on a non-secure page where the Clipboard API is unavailable #1314
+- after Backspace or Delete the caret could end up in front of the fixed characters of the mask: with `+380(99)999-99-99`, selecting all, deleting and typing `391234567` gave `+380(91)234-56-7_`
+- typing over a selection could lose the first key if it matched a fixed character before the first editable position in the selection
+- a validator that only returns a command like `{ caret: pos }` could throw when the key was typed in front of its position
 
 ### Tests
 
