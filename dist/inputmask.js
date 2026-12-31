@@ -6801,9 +6801,11 @@
       const inputmask = this.inputmask,
         maskset = inputmask.maskset,
         input = this,
-        pos = caret.call(inputmask, input),
-        // correct clipboardData
-        clipData = inputmask.isRTL ? getBuffer.call(inputmask).slice(pos.end, pos.begin) : getBuffer.call(inputmask).slice(pos.begin, pos.end),
+        pos = caret.call(inputmask, input);
+      if (pos.begin === pos.end) return;
+
+      // correct clipboardData
+      const clipData = inputmask.isRTL ? getBuffer.call(inputmask).slice(pos.end, pos.begin) : getBuffer.call(inputmask).slice(pos.begin, pos.end),
         clipDataText = inputmask.isRTL ? clipData.reverse().join("") : clipData.join(""),
         // jQuery wraps the native event, only the original one exposes the
         // clipboardData (same as pasteEvent)
@@ -6822,8 +6824,10 @@
       // it a second time on the rewritten buffer; unlike paste, which is left to
       // the native action (see pasteEvent) #1314
       e.preventDefault();
+      const currentValue = inputmask._valueGet();
       handleRemove.call(inputmask, input, keys.Delete, pos);
-      writeBuffer(input, getBuffer.call(inputmask), maskset.p, e, inputmask.undoValue !== inputmask._valueGet(true));
+      const buffer = getBuffer.call(inputmask, true);
+      writeBuffer(input, buffer, maskset.p, e, currentValue !== buffer.join(""));
     },
     blurEvent: function (e) {
       const inputmask = this.inputmask,
