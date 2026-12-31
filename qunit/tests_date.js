@@ -3008,6 +3008,33 @@ export default function (qunit, Inputmask) {
   );
 
   qunit.test(
+    "datetime format and unmask accept non-timestamp numbers - #1186",
+    function (assert) {
+      assert.equal(
+        Inputmask.format(20120101, {
+          alias: "datetime",
+          inputFormat: "yyyy-MM-dd"
+        }),
+        "2012-01-01",
+        "format yyyymmdd number"
+      );
+      assert.equal(
+        Inputmask.unmask(20120101, {
+          alias: "datetime",
+          inputFormat: "yyyy-MM-dd"
+        }),
+        "2012-01-01",
+        "unmask yyyymmdd number"
+      );
+      assert.equal(
+        Inputmask.format(2014, { alias: "datetime", inputFormat: "yyyy" }),
+        "2014",
+        "format year number"
+      );
+    }
+  );
+
+  qunit.test(
     "dd/MM/yyyy overtype month 10 with 01 does not shift - #1504",
     function (assert) {
       const $fixture = $("#qunit-fixture");

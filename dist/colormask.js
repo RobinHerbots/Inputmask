@@ -5064,6 +5064,9 @@
       } else if (isEpochTimestamp(initialValue)) {
         // epoch timestamp in milliseconds, formatted in local time like a Date
         initialValue = importDate(new Date(initialValue), opts);
+      } else if (typeof initialValue === "number") {
+        // non-timestamp numbers keep the digit handling (for example a yyyymmdd value)
+        initialValue = initialValue.toString();
       } else if (typeof initialValue === "string" && opts.outputFormat !== opts.inputFormat) {
         // accept whole values written in the outputFormat (e.g. by a datepicker
         // setting input.value natively) next to values already in the inputFormat;
