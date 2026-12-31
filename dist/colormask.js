@@ -2303,7 +2303,7 @@
       }
       return commandObj;
     }
-    function _isValid(position, c, strict) {
+    function _isValid(position, c, strict, range = pos) {
       let rslt = false;
       getTests.call(inputmask, position).every(function (tst, ndx) {
         const test = tst.match;
@@ -2326,7 +2326,7 @@
               pos: position
             };
           } else {
-            rslt = test.fn != null ? test.fn.test(c, maskset, position, strict, opts, isSelection.call(inputmask, pos)) : (c === test.def || c === opts.skipOptionalPartCharacter) && test.def !== "" // non mask
+            rslt = test.fn != null ? test.fn.test(c, maskset, position, strict, opts, isSelection.call(inputmask, range)) : (c === test.def || c === opts.skipOptionalPartCharacter) && test.def !== "" // non mask
             ? {
               c: getPlaceholder.call(inputmask, position, test, true) || test.def,
               pos: position
@@ -2345,7 +2345,7 @@
           if (rslt !== true && rslt.pos === undefined && rslt.c === undefined) {
             return false; // breakout if nothing to insert
           }
-          if (revalidateMask.call(inputmask, pos, {
+          if (revalidateMask.call(inputmask, range, {
             ...tst,
             input: casing.call(inputmask, elem, test, validatedPos)
           }, fromIsValid, validatedPos) === false) {
@@ -2425,7 +2425,10 @@
               return false;
             });
           }
-          if (opts.insertMode || maskset.validPositions[seekNext.call(inputmask, maskPos)] === undefined || pos.end > maskPos) {
+          // Skipping a fixed separator in no-shift overtype mode should
+          // overwrite the next editable position, not insert before its value.
+          const overtypeStatic = opts.insertMode === false && opts.shiftPositions === false && !inputmask.hasAlternator && pos.begin !== undefined && currentPosValid?.match.static === true && !isSelection.call(inputmask, pos) && fromIsValid !== true && fromCheckval !== true && fromAlternate !== true && typeof fromAlternate !== "number";
+          if (opts.insertMode || overtypeStatic || maskset.validPositions[seekNext.call(inputmask, maskPos)] === undefined || pos.end > maskPos) {
             // does the input match on a further position?
             let skip = false;
             if (maskset.jitOffset[maskPos] && maskset.validPositions[seekNext.call(inputmask, maskPos)] === undefined) {
@@ -2435,15 +2438,18 @@
                 skip = true;
               }
             }
-            if (pos.end > maskPos) {
+            if (pos.end > maskPos && !overtypeStatic) {
               maskset.validPositions[maskPos] = undefined;
             }
             if (!skip && !branchSpecificStaticMismatch && !isMask.call(inputmask, maskPos, opts.keepStatic && maskPos === 0)) {
-              for (let nPos = maskPos + 1, snPos = seekNext.call(inputmask, maskPos, false, maskPos !== 0); nPos <= snPos; nPos++) {
+              for (let nPos = maskPos + 1, snPos = seekNext.call(inputmask, maskPos, false, !overtypeStatic && maskPos !== 0); nPos <= snPos; nPos++) {
                 // if (!isMask(nPos, true)) {
                 // 	continue;
                 // }
-                result = _isValid(nPos, c, strict);
+                result = _isValid(nPos, c, strict, overtypeStatic ? {
+                  begin: nPos,
+                  end: nPos
+                } : pos);
                 if (result !== false) {
                   result = trackbackPositions.call(inputmask, maskPos, result.pos !== undefined ? result.pos : nPos) || result;
                   maskPos = nPos;

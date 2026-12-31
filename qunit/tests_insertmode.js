@@ -131,6 +131,99 @@ export default function (qunit, Inputmask) {
     );
   });
 
+  for (const visual of [true, false]) {
+    qunit.test(
+      "overtype digits from static separators #2840 (insertModeVisual: " +
+        visual +
+        ")",
+      function (assert) {
+        const value = "16.03.25 - 17.03.25",
+          el = setup({
+            mask: "99.99.99 - 99.99.99",
+            placeholder: "dd.mm.yy - dd.mm.yy",
+            insertMode: false,
+            insertModeVisual: visual,
+            shiftPositions: false
+          });
+
+        for (const [separator, nextDigit] of [
+          [2, 3],
+          [5, 6],
+          [8, 11],
+          [9, 11],
+          [10, 11],
+          [13, 14],
+          [16, 17]
+        ]) {
+          el.inputmask.setValue(value);
+          $.caret(el, separator, separator + Number(visual));
+          $(el).Type("8");
+
+          const expected =
+            value.slice(0, nextDigit) + "8" + value.slice(nextDigit + 1);
+          assert.equal(el.value, expected, "value from position " + separator);
+          assert.equal(
+            el.inputmask.unmaskedvalue(),
+            expected.replace(/\D/g, "")
+          );
+          assert.deepEqual($.caret(el), {
+            begin: nextDigit + 1,
+            end: nextDigit + 1 + Number(visual)
+          });
+        }
+      }
+    );
+
+    qunit.test(
+      "overtype at trailing separator remains unchanged (insertModeVisual: " +
+        visual +
+        ")",
+      function (assert) {
+        const el = setup({
+          mask: "99--",
+          insertMode: false,
+          insertModeVisual: visual,
+          shiftPositions: false
+        });
+        el.inputmask.setValue("12--");
+
+        for (const pos of [2, 3, 4]) {
+          const end = Math.min(pos + Number(visual), 4);
+          $.caret(el, pos, end);
+          $(el).Type("8");
+          assert.equal(el.value, "12--");
+          assert.equal(el.inputmask.unmaskedvalue(), "12");
+          assert.deepEqual($.caret(el), { begin: pos, end });
+        }
+      }
+    );
+
+    qunit.test(
+      "overtype rejects invalid input after a separator (insertModeVisual: " +
+        visual +
+        ")",
+      function (assert) {
+        const el = setup({
+          mask: "99-X9",
+          definitions: { X: { validator: "[0-3]" } },
+          insertMode: false,
+          insertModeVisual: visual,
+          shiftPositions: false
+        });
+        el.inputmask.setValue("12-24");
+        const end = 2 + Number(visual);
+
+        for (const key of ["8", "x"]) {
+          $.caret(el, 2, end);
+          $(el).Type(key);
+          assert.equal(el.value, "12-24");
+          assert.equal(el.inputmask.unmaskedvalue(), "1224");
+          assert.deepEqual($.caret(el), { begin: 2, end });
+        }
+      }
+    );
+  }
+
   qunit.test(
     "insertModeToggle:false blocks the INSERT toggle",
     function (assert) {
