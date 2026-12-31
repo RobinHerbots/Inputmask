@@ -5,6 +5,62 @@ export default function (qunit, Inputmask) {
   qunit.module("Simple masking");
 
   qunit.test(
+    "read-only fields allow Ctrl+C and Command+C to copy a selection #2680",
+    function (assert) {
+      const input = document.createElement("input");
+      input.value = "abcd";
+      Inputmask("aa-aa").mask(input);
+      input.readOnly = true;
+      input.select();
+
+      function keydown(key, modifiers) {
+        return input.dispatchEvent(
+          new KeyboardEvent("keydown", { key, cancelable: true, ...modifiers })
+        );
+      }
+
+      assert.ok(keydown("c", { ctrlKey: true }), "Ctrl+C");
+      assert.ok(keydown("c", { metaKey: true }), "Command+C");
+      assert.ok(keydown("C", { ctrlKey: true }), "Ctrl+C with Caps Lock");
+      assert.notOk(keydown("c", { ctrlKey: true, altKey: true }), "AltGr+C");
+      assert.notOk(keydown("x", { metaKey: true }), "cut is still blocked");
+      assert.notOk(keydown("Backspace"), "deletion is still blocked");
+      assert.equal(input.value, "ab-cd");
+    }
+  );
+
+  qunit.test(
+    "remove only unbinds the current input's form events",
+    function (assert) {
+      const form = document.createElement("form");
+      form.innerHTML = "<input><input>";
+      const [first, second] = form.elements;
+      const listeners = { submit: new Set(), reset: new Set() };
+      const { addEventListener, removeEventListener } = form;
+
+      form.addEventListener = function (type, handler, options) {
+        listeners[type]?.add(handler);
+        addEventListener.call(this, type, handler, options);
+      };
+      form.removeEventListener = function (type, handler, options) {
+        listeners[type]?.delete(handler);
+        removeEventListener.call(this, type, handler, options);
+      };
+
+      Inputmask("999").mask(first);
+      Inputmask("999").mask(second);
+      Inputmask("99-99").mask(first);
+      first.inputmask.remove();
+      assert.equal(listeners.submit.size, 1);
+      assert.equal(listeners.reset.size, 1);
+
+      second.inputmask.remove();
+      assert.equal(listeners.submit.size, 0);
+      assert.equal(listeners.reset.size, 0);
+    }
+  );
+
+  qunit.test(
     'inputmask("99-99-99", { clearMaskOnLostFocus: false}',
     function (assert) {
       const $fixture = $("#qunit-fixture");
