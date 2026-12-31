@@ -29,6 +29,196 @@ export default function (qunit, Inputmask) {
     }
   );
 
+  function cutSelection(input, begin, end) {
+    $.caret(input, begin, end);
+    let copied;
+    const event = new Event("cut", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", {
+      value: {
+        setData: function (type, data) {
+          if (type === "text/plain") copied = data;
+        }
+      }
+    });
+    input.dispatchEvent(event);
+    return { event, copied };
+  }
+
+  function recordValueEvents(input) {
+    const events = [];
+    $(input).on("input change", function (event) {
+      events.push([event.type, input.value]);
+    });
+    return events;
+  }
+
+  const waitForFocus = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  qunit.test(
+    "cut emits input after typing and after paste and blur #2831",
+    async function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const input = document.getElementById("testmask");
+      Inputmask("999999999").mask(input);
+      input.focus();
+      await waitForFocus();
+      $(input).Type("123456789");
+      assert.equal(input.value, "123456789");
+      const events = recordValueEvents(input);
+      const first = cutSelection(input, 0, input.value.length);
+      assert.true(first.event.defaultPrevented, "native cut is cancelled");
+      assert.equal(first.copied, "123456789");
+      assert.equal(input.value, "");
+      assert.deepEqual(events, [
+        ["input", ""],
+        ["change", ""]
+      ]);
+
+      $(input).paste(first.copied);
+      input.blur();
+      input.focus();
+      await waitForFocus();
+      $.caret(input, 0, input.value.length);
+      $(input).paste(first.copied);
+      assert.equal(input.value, "123456789");
+      events.length = 0;
+      const second = cutSelection(input, 0, input.value.length);
+      assert.equal(second.copied, "123456789");
+      assert.equal(input.value, "");
+      assert.deepEqual(events, [
+        ["input", ""],
+        ["change", ""]
+      ]);
+      input.blur();
+      await waitForFocus();
+      assert.deepEqual(
+        events,
+        [
+          ["input", ""],
+          ["change", ""]
+        ],
+        "no duplicate events on blur"
+      );
+    }
+  );
+
+  qunit.test(
+    "cut only emits input for an actual partial deletion #2831",
+    async function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" value="1234" />');
+      const input = document.getElementById("testmask");
+      Inputmask("99-99").mask(input);
+      input.focus();
+      await waitForFocus();
+      assert.equal(input.value, "12-34");
+      const events = recordValueEvents(input);
+      const literal = cutSelection(input, 2, 3);
+      assert.equal(literal.copied, "-");
+      assert.equal(input.value, "12-34");
+      assert.deepEqual(events, [], "cutting a fixed separator changes nothing");
+
+      const partial = cutSelection(input, 1, 3);
+      assert.equal(partial.copied, "2-");
+      assert.equal(input.value, "13-4_");
+      assert.deepEqual(events, [
+        ["input", "13-4_"],
+        ["change", "13-4_"]
+      ]);
+      input.blur();
+      await waitForFocus();
+      assert.deepEqual(
+        events,
+        [
+          ["input", "13-4_"],
+          ["change", "13-4_"]
+        ],
+        "no duplicate events on blur"
+      );
+      input.focus();
+      await waitForFocus();
+      events.length = 0;
+      const empty = cutSelection(input, 1, 1);
+      assert.strictEqual(
+        empty.copied,
+        undefined,
+        "empty selection does not write clipboard data"
+      );
+      assert.equal(
+        input.value,
+        "13-4_",
+        "empty selection does not delete a digit"
+      );
+      assert.deepEqual(
+        events,
+        [],
+        "no input or change event for empty selection"
+      );
+    }
+  );
+
+  qunit.test(
+    "cut still emits input when returning to the undo value #2831",
+    async function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" value="1234" />');
+      const input = document.getElementById("testmask");
+      Inputmask("9999").mask(input);
+      input.focus();
+      await waitForFocus();
+      // The last reported change value can already equal the result of the cut.
+      input.inputmask.undoValue = "12__";
+      const events = recordValueEvents(input);
+      const selection = cutSelection(input, 2, 4);
+      assert.equal(selection.copied, "34");
+      assert.equal(input.value, "12__");
+      assert.deepEqual(
+        events,
+        [["input", "12__"]],
+        "input is independent of undoValue"
+      );
+      input.blur();
+      await waitForFocus();
+      assert.deepEqual(
+        events,
+        [["input", "12__"]],
+        "no change to report on blur"
+      );
+    }
+  );
+
+  qunit.test(
+    "cut compares the previous and new mask-order values in RTL #2831",
+    async function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append(
+        '<input type="text" id="testmask" value="1234" dir="rtl" />'
+      );
+      const input = document.getElementById("testmask");
+      Inputmask("99-99").mask(input);
+      input.focus();
+      await waitForFocus();
+      assert.equal(input.value, "43-21");
+      const events = recordValueEvents(input);
+      const literal = cutSelection(input, 2, 3);
+      assert.equal(literal.copied, "-");
+      assert.equal(input.value, "43-21");
+      assert.deepEqual(
+        events,
+        [],
+        "different display order is not a value change"
+      );
+      const partial = cutSelection(input, 1, 3);
+      assert.equal(partial.copied, "3-");
+      assert.equal(input.value, "_4-21");
+      assert.deepEqual(events, [
+        ["input", "_4-21"],
+        ["change", "_4-21"]
+      ]);
+    }
+  );
+
   qunit.test(
     "remove only unbinds the current input's form events",
     function (assert) {
