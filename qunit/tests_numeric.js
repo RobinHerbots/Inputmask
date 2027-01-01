@@ -5763,6 +5763,86 @@ export default function (qunit, Inputmask) {
   );
 
   qunit.test(
+    "Typing minus in a highlighted numeric field puts the caret after the sign #2750",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+
+      [
+        ["integer", {}, "1234", "-1234", "-71234"],
+        ["decimal", { digits: 2 }, "1234.56", "-1234.56", "-71234.56"],
+        [
+          "numeric",
+          {
+            digits: 2,
+            digitsOptional: false,
+            groupSeparator: " ",
+            radixPoint: ","
+          },
+          "1 234,56",
+          "-1 234,56",
+          "-71 234,56"
+        ],
+        [
+          "currency",
+          { prefix: "$ " },
+          "$ 1,234.56",
+          "-$ 1,234.56",
+          "-$ 71,234.56"
+        ],
+        [
+          "currency",
+          { negationSymbol: { front: "(", back: ")" } },
+          "1,234.56",
+          "(1,234.56)",
+          "(71,234.56)"
+        ],
+        // finance input keeps appending at the end
+        [
+          "currency",
+          { numericInput: true },
+          "1,234.56",
+          "-1,234.56",
+          "-12,345.67"
+        ]
+      ].forEach(([alias, options, value, negated, continued]) => {
+        Inputmask(alias, options).mask(testmask);
+        $(testmask).val(value);
+        testmask.focus();
+        $.caret(testmask, 0, testmask.value.length);
+
+        $("#testmask").Type("-");
+        assert.equal(testmask.value, negated, "Result " + testmask.value);
+        $("#testmask").Type("7");
+        assert.equal(testmask.value, continued, "Result " + testmask.value);
+      });
+    }
+  );
+
+  qunit.test(
+    "Typing minus without a selection keeps the caret in place #2750",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      Inputmask("currency").mask(testmask);
+
+      $(testmask).val("1,234.56");
+      testmask.focus();
+      $.caret(testmask, testmask.value.length);
+      $("#testmask").Type("-");
+
+      assert.equal(testmask.value, "-1,234.56", "Result " + testmask.value);
+      assert.equal(
+        $.caret(testmask).begin,
+        testmask.value.length,
+        "Caret " + $.caret(testmask).begin
+      );
+    }
+  );
+
+  qunit.test(
     "enforceNegative - keeps negative min/max (#2173)",
     function (assert) {
       const $fixture = $("#qunit-fixture");

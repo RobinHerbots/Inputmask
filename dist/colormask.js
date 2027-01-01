@@ -5668,7 +5668,9 @@
               fromIsValid: undefined,
               strict: strict !== undefined ? strict : false
             }],
-            caret: initPos + opts.negationSymbol.back.length
+            // With everything selected, continue right after the sign
+            // instead of at the end. Finance input appends at the end. #2750
+            caret: (opts.__financeInput === false && isSelection && caretPos.begin - caretPos.end >= buffer.length ? buffer.length - opts.prefix.length : initPos) + opts.negationSymbol.back.length
           };
         }
         if (c === opts.groupSeparator) {
