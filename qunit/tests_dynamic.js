@@ -358,7 +358,7 @@ export default function (qunit, Inputmask) {
         $fixture = $("#qunit-fixture");
       $fixture.append('<input type="text" id="testmask" />');
       const testmask = document.getElementById("testmask");
-      Inputmask("email").mask(testmask);
+      Inputmask("email", { positionCaretOnClick: "none" }).mask(testmask);
 
       testmask.focus();
       $("#testmask").Type("akornilov");
