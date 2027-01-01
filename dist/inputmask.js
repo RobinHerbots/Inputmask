@@ -4650,6 +4650,10 @@
                   if (i + match.index == 0 && current[i] < minVal[i]) {
                     curVal[i] = current[i];
                     forceCurrentValue = true;
+                  } else if (match[0] === "MM" && opts.max && opts.min.year === opts.max.year && Number(dateParts.day) < Number(opts.min.day)) {
+                    // A smaller day can still fit in a later month. Try the
+                    // latest month matching the prefix (e.g. 09 for 0_ up to 10).
+                    curVal[i] = i === 1 && curVal[0] < maxVal[0] ? "9" : maxVal[i];
                   } else {
                     curVal[i] = minVal[i];
                   }

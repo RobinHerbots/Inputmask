@@ -119,6 +119,8 @@ This needs to be in the same format as the inputformat.
 Maximum value.
 This needs to be in the same format as the inputformat.
 
+The limits apply to the whole date. For example, with `inputFormat: "dd/MM/yyyy"`, `min: "21/08/2024"` and `max: "21/10/2024"`, you can enter `10/09/2024` even though the day is less than 21.
+
 ### prefillYear
 
 Enable/disable prefilling of the year.  
