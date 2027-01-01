@@ -3172,6 +3172,26 @@ export default function (qunit, Inputmask) {
       );
     }
   );
+  qunit.test("formats the last two digits of the year", function (assert) {
+    const opts = {
+      alias: "datetime",
+      inputFormat: "yyyy-MM-dd",
+      outputFormat: "yy-MM-dd"
+    };
+    assert.equal(Inputmask.unmask("2026-03-15", opts), "26-03-15");
+    assert.equal(Inputmask.unmask("2007-03-15", opts), "07-03-15");
+    assert.equal(Inputmask.unmask("2000-03-15", opts), "00-03-15");
+    assert.equal(Inputmask.unmask("1999-03-15", opts), "99-03-15");
+    assert.equal(
+      Inputmask.unmask("2026-03-15", { ...opts, outputFormat: "YY-MM-dd" }),
+      "26-03-15"
+    );
+    assert.equal(
+      Inputmask.unmask("2026-03-15", { ...opts, outputFormat: "yyyy-MM-dd" }),
+      "2026-03-15"
+    );
+  });
+
   qunit.test("converts 24-hour input to 12-hour output", function (assert) {
     const opts = {
       alias: "datetime",
