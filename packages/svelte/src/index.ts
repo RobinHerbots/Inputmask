@@ -1,11 +1,7 @@
 import type { Action } from "svelte/action";
-import { createInputmaskAdapter } from "inputmask";
+import { createInputmaskAdapter, type InputmaskOptions } from "inputmask";
 
-export type InputmaskOptions = {
-  mask?: string | string[] | Record<string, unknown>;
-  alias?: string;
-  [key: string]: unknown;
-};
+export type { InputmaskOptions };
 
 export type InputmaskParams = InputmaskOptions | string | string[] | undefined;
 
