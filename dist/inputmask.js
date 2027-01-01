@@ -6285,7 +6285,7 @@
           if (imOpts) {
             new InputmaskExport(imOpts).mask(that);
           }
-        } else if (!["submit", "reset", "setvalue"].includes(e.type) && this.nodeName !== "FORM" && (that.disabled || that.readOnly && !(e.type === "keydown" && e.ctrlKey && e.key === keys.c || opts.tabThrough === false && e.key === keys.Tab))) {
+        } else if (!["submit", "reset", "setvalue"].includes(e.type) && this.nodeName !== "FORM" && (that.disabled || that.readOnly && !(e.type === "keydown" && (e.ctrlKey || e.metaKey) && !e.altKey && e.key?.toLowerCase() === keys.c || opts.tabThrough === false && e.key === keys.Tab))) {
           e.preventDefault();
         } else {
           switch (e.type) {
