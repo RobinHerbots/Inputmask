@@ -2227,6 +2227,56 @@ export default function (qunit, Inputmask) {
     }
   );
 
+  qunit.test("numeric rounds once when digits is 0", function (assert) {
+    const cases = [
+      { value: "123.44", expected: "123" },
+      { value: "123.45", expected: "123" },
+      { value: "123.49", expected: "123" },
+      { value: "123.50", expected: "124" },
+      { value: "123.67", expected: "124" },
+      { value: "-123.46", expected: "-123" },
+      { value: "-123.50", expected: "-123" },
+      { value: "-123.51", expected: "-124" },
+      { value: "123,46", opts: { radixPoint: "," }, expected: "123" },
+      { value: "123.46", opts: { digitsOptional: false }, expected: "123" },
+      { value: "123.99", opts: { roundingFN: Math.floor }, expected: "123" },
+      { value: "123.01", opts: { roundingFN: Math.ceil }, expected: "124" },
+      { value: "123.46", opts: { digits: 1 }, expected: "123.5" },
+      { value: "123.466", opts: { digits: 2 }, expected: "123.47" }
+    ];
+
+    cases.forEach(function (tc) {
+      assert.strictEqual(
+        Inputmask.format(
+          tc.value,
+          Object.assign({ alias: "numeric", digits: 0 }, tc.opts)
+        ),
+        tc.expected,
+        tc.value
+      );
+    });
+  });
+
+  qunit.test("numeric scales the rounding callback", function (assert) {
+    [
+      { digits: 0, argument: 12.25, expected: "12" },
+      { digits: 2, argument: 1225, expected: "12.25" }
+    ].forEach(function (tc) {
+      const calls = [];
+      const formatted = Inputmask.format("12.25", {
+        alias: "numeric",
+        digits: tc.digits,
+        digitsOptional: false,
+        roundingFN: function (value) {
+          calls.push(value);
+          return Math.round(value);
+        }
+      });
+      assert.strictEqual(formatted, tc.expected);
+      assert.deepEqual(calls, [tc.argument]);
+    });
+  });
+
   qunit.test("numeric rounding with digits 0 - dianavele", function (assert) {
     const $fixture = $("#qunit-fixture");
     $fixture.append('<input type="text" id="testmask" value="123,67"/>');
