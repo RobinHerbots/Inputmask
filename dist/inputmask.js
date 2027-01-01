@@ -1,7 +1,7 @@
 /*!
  * inputmask
  * https://github.com/RobinHerbots/Inputmask
- * Copyright (c) 2010 - 2026 Robin Herbots
+ * Copyright (c) 2010 - 2027 Robin Herbots
  * Licensed under the MIT license
  * Version: 5.1.0-beta.41
  */
@@ -5169,7 +5169,8 @@
         separator,
         quantifier
       }) {
-        const emailMask = "*{1,64}[.*{1,64}][.*{1,64}][.*{1,63}]@-{1,63}.-{1,63}[.-{1,63}][.-{1,63}]";
+        // A 64-character local part can have 31 dots: two optional and 29 repeated.
+        const emailMask = "*{1,64}[.*{1,64}][.*{1,64}](.*{1,63}){0,29}@-{1,63}.-{1,63}[.-{1,63}][.-{1,63}]";
         let mask = emailMask;
         if (separator) {
           for (let i = 0; i < quantifier; i++) {

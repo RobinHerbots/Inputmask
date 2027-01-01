@@ -159,6 +159,13 @@ export default function (qunit, Inputmask) {
     assert.equal(isValid, true, "Result " + isValid);
   });
 
+  qunit.test("email local part with dotted segments #2627", function (assert) {
+    const options = { alias: "email" };
+    assert.ok(Inputmask.isValid("a.".repeat(31) + "bc@example.com", options));
+    assert.notOk(Inputmask.isValid("a.b.c.d..e@example.com", options));
+    assert.notOk(Inputmask.isValid("a.b.c.d.e.@example.com", options));
+  });
+
   qunit.test("Inputmask.isValid email greedy => true", function (assert) {
     const isValid = Inputmask.isValid("some.body@mail.c", {
       alias: "email",

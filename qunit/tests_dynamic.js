@@ -78,6 +78,23 @@ export default function (qunit, Inputmask) {
       "Result " + testmask.value
     );
   });
+  qunit.test(
+    "email mask preserves more than three local dots #2627",
+    function (assert) {
+      const $fixture = $("#qunit-fixture");
+      $fixture.append('<input type="text" id="testmask" />');
+      const testmask = document.getElementById("testmask");
+      const address = "c.a.p.s.77@example.com";
+      Inputmask("email").mask(testmask);
+
+      testmask.focus();
+      $("#testmask").Type(address);
+      testmask.blur();
+      assert.equal(testmask.value, address);
+      assert.equal(testmask.inputmask.unmaskedvalue(), address);
+    }
+  );
+
   qunit.test("email mask greedy true", function (assert) {
     const done = assert.async(),
       $fixture = $("#qunit-fixture");
